@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="assets/logo.png" alt="DWR Launcher logo" width="260">
+
 # DWR Launcher
 
 **DotsWithRice** — a terminal-based Hyprland dots installer and hybrid GPU helper.
