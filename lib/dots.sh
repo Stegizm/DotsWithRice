@@ -626,7 +626,7 @@ _dots_fit() {
 dots_choose() {
   dots_load_registry
   local i mf name type diff ready purpose purp name_str purpose_str
-  local n sel key rest choice
+  local n sel key rest choice idx
   local -a row_name=() row_type=() row_diff=() row_ready=() row_purpose=() row_reg=() row_kind=()
 
   for ((i=0; i<${#REG_ID[@]}; i++)); do
@@ -681,8 +681,8 @@ dots_choose() {
     done
   else
     printf '\033[?25l'
-    printf '\033[s'
     while true; do
+      ui_clear
       ui_title "Select a dots collection"
       ui_hr
       printf '\n  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' \
@@ -710,7 +710,7 @@ dots_choose() {
           fi
         fi
       done
-      printf '\n%s  ↑/↓ or j/k • Enter: select • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
+      printf '\n%s  ↑/↓ or j/k • Enter: select • i: info • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
       IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
       case $key in
         $'\e')
@@ -722,6 +722,26 @@ dots_choose() {
           ;;
         k|K) sel=$((sel-1)) ;;
         j|J) sel=$((sel+1)) ;;
+        i|I)
+          idx=${row_reg[sel]:--1}
+          if (( idx >= 0 )); then
+            dots_show_info "${REG_ID[idx]}" "${REG_MANIFEST[idx]}"
+            ui_pause
+          else
+            ui_clear
+            ui_header
+            ui_title "Information"
+            if [[ ${row_kind[sel]} == custom ]]; then
+              printf '  Provide a raw manifest URL or a dots git repository URL.\n'
+              printf '  The launcher fetches the manifest or runs the repo installer.\n'
+            else
+              printf '  No additional information.\n'
+            fi
+            ui_hr
+            ui_pause
+          fi
+          continue
+          ;;
         q|Q) printf '\033[?25h'; return 1 ;;
         ''|$'\n') break ;;
         *)
@@ -733,8 +753,6 @@ dots_choose() {
       esac
       (( sel < 0 )) && sel=$((n-1))
       (( sel >= n )) && sel=0
-      printf '\033[u'
-      printf '\033[J'
     done
     printf '\033[?25h'
   fi
@@ -770,14 +788,15 @@ dots_show_info() {
   ui_header
   ui_title "Dots information"
   purp=${M[purpose]:-daily}; purp=${purp//,/, }
+  printf '  %s%s%s\n' "$C_BOLD" "${M[name]:-$id}" "$C_RESET"
+  printf '  %s\n' "${M[description]:-No description}"
+  [[ -n ${M[notes]:-} ]] && printf '  %s\n' "${M[notes]}"
+  printf '\n'
   printf '  ID          : %s\n' "$id"
-  printf '  Name        : %s\n' "${M[name]:-$id}"
-  printf '  Description : %s\n' "${M[description]:-}"
   printf '  Type        : %s\n' "${M[type]:-dots}"
   printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
   printf '  Purpose     : %s\n' "$purp"
   printf '  Readiness   : %s\n' "${M[readiness]:-partial}"
-  printf '  Notes       : %s\n' "${M[notes]:-}"
   printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"
   printf '  Mode        : %s\n' "${M[install_mode]:-manifest}"
   printf '  Packages    : %s\n' "${M[packages]:-none}"

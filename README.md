@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-alpha-orange)
-![version](https://img.shields.io/badge/version-0.1.3-blue)
+![version](https://img.shields.io/badge/version-0.1.4-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -128,6 +128,10 @@ Status and diagnostics - system summary
 Settings - default behavior
 Exit
 ```
+
+While selecting a dots collection, highlight an entry and press `i` to open its
+summary and evaluation details. Arrow keys or `j`/`k` move the selection, Enter
+installs, and `q` cancels.
 
 ### Command line
 
