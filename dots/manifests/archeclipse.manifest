@@ -1,0 +1,16 @@
+id=archeclipse
+name=ArchEclipse
+description=Polished Arch + Hyprland + Quickshell dotfiles with a one-command installer
+repo=https://github.com/AymanLyesri/ArchEclipse
+branch=master
+install_mode=installer
+installer=.config/hypr/maintenance/install.py
+interpreter=python3
+multilib=yes
+gpu_mode=offload
+backup_config=yes
+type=dots
+difficulty=easy
+purpose=daily,aesthetic
+readiness=ready
+notes=Python one-command installer; dependencies are installed automatically

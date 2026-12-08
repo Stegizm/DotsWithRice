@@ -9,6 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-alpha-orange)
+![version](https://img.shields.io/badge/version-0.1.1-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -132,7 +133,8 @@ Exit
 
 | Command | Description |
 |---------|-------------|
-| `./launcher.sh --list` | List known dots collections |
+| `./launcher.sh --list` | List dots collections with evaluation |
+| `./launcher.sh --info <id\|ref>` | Show details and evaluation for one entry |
 | `./launcher.sh --install <id\|ref>` | Install dots (id, manifest path, or URL) |
 | `./launcher.sh --install end4 --preset gaming` | Install with a preset, non-interactively |
 | `./launcher.sh --switch` | Remove current dots and install new ones |
@@ -178,25 +180,41 @@ suggest a default with `gpu_mode=offload|nvidia`.
 
 ## Bundled dots collections
 
-Run `./launcher.sh --list` for the current registry.
+Run `./launcher.sh --list` for the current registry and evaluation columns, or
+`./launcher.sh --info <id>` for a single entry.
 
-| ID | Collection | Upstream |
-|----|------------|----------|
-| `end4` | end-4 dots-hyprland | `end-4/dots-hyprland` |
-| `hyprdots` | Hyprdots (Prasanth) | `prasanthrangan/hyprdots` |
-| `ml4w` | ML4W dotfiles | `mylinuxforwork/dotfiles` |
-| `jakoolit` | JaKooLit Hyprland-Dots | `JaKooLit/Hyprland-Dots` |
-| `hyde` | HyDE | `HyDE-Project/HyDE` |
-| `elifouts` | elifouts Dotfiles | `elifouts/Dotfiles` |
-| `43pr` | 43PR dotfiles | `43PR/dotfiles` |
-| `christitus` | Chris Titus Hyprland | `ChrisTitusTech/hyprland-titus` |
-| `soldoes` | SolDoesTech Hyprland | `SolDoesTech/hyprland` |
+| ID | Collection | Type | Difficulty | Purpose | Ready |
+|----|------------|------|------------|---------|-------|
+| `end4` | end-4 dots-hyprland | dots | medium | aesthetic, daily | ready |
+| `hyprdots` | Hyprdots (Prasanth) | dots | medium | aesthetic, daily | ready |
+| `ml4w` | ML4W dotfiles | dots | easy | daily | ready |
+| `jakoolit` | JaKooLit Hyprland-Dots | dots | easy | daily, aesthetic | ready |
+| `hyde` | HyDE | dots | medium | aesthetic, daily | ready |
+| `elifouts` | elifouts Dotfiles | dots | medium | aesthetic, daily | ready |
+| `43pr` | 43PR dotfiles | dots | medium | daily | ready |
+| `christitus` | Chris Titus Hyprland | dots | easy | minimal, daily | partial |
+| `soldoes` | SolDoesTech Hyprland | dots | easy | minimal, daily | partial |
+| `caelestia` | Caelestia | dots | medium | aesthetic, daily | ready |
+| `archeclipse` | ArchEclipse | dots | easy | daily, aesthetic | ready |
+| `sh1zicus` | sh1zicus dots-hyprland | dots | medium | aesthetic, daily | partial |
+| `colorshell` | Colorshell | shell | medium | shell, aesthetic | partial |
+| `nwg-shell` | nwg-shell | meta | easy | daily, accessibility | ready |
 
-These entries use their upstream installers: the launcher clones the repository,
-runs the verified installer, and snapshots new user files for best-effort
-ownership tracking. Upstream scripts can change; review them with
-`./launcher.sh --dry-run --install <id> --preset minimal` first if you want to
-inspect the plan.
+`type` explains what an entry is:
+
+- **dots** — a complete desktop configuration.
+- **shell** — only the bar/panel/launcher layer; pair it with your Hyprland setup.
+- **meta** — an installer/meta package that pulls a set of components and default configs.
+
+`readiness` is the turnkey rating: `ready` installs a working desktop in one go,
+`partial` installs the core but expects manual integration or tuning, and
+`manual` means configuration only.
+
+Most bundled entries use their upstream installers. The launcher clones the
+repository, runs the verified installer, snapshots new user files for
+best-effort ownership tracking, and (for command/unknown installers) backs up
+`~/.config` first. Upstream scripts can change; inspect the plan with
+`./launcher.sh --dry-run --install <id> --preset minimal`.
 
 A demo entry (`example`) installs no packages and only writes a harmless file,
 which is useful for testing the launcher safely.
@@ -258,13 +276,32 @@ name=Example dots
 description=Short description
 repo=https://github.com/user/dots
 branch=main
-install_mode=manifest          # manifest | installer
+install_mode=manifest          # manifest | installer | command
 packages=hyprland waybar kitty
 aur=some-aur-package
 multilib=yes
 copy=.config/hypr:hypr .config/waybar:waybar
 post=scripts/post.sh
 gpu_mode=offload                # offload | nvidia
+type=dots                       # dots | shell | meta
+difficulty=medium               # easy | medium | hard
+purpose=aesthetic,daily         # comma-separated
+readiness=ready                 # ready | partial | manual
+notes=Short human-readable note
+```
+
+Mode-specific fields:
+
+```ini
+# install_mode=installer
+installer=install.sh
+interpreter=bash
+installer_args=install
+submodules=yes
+backup_config=yes
+
+# install_mode=command
+command=caelestia install
 ```
 
 | Field | Description |
@@ -273,13 +310,24 @@ gpu_mode=offload                # offload | nvidia
 | `name` | Display name |
 | `repo` | Git URL or local path |
 | `branch` | Branch to clone (empty = default) |
-| `install_mode` | `manifest` or `installer` |
+| `install_mode` | `manifest`, `installer`, or `command` |
 | `packages` | Official repository packages |
 | `aur` | AUR packages |
 | `multilib` | `yes` to require 32-bit packages |
 | `copy` | `repo_path:destination` pairs (space-separated) |
 | `post` | Post-install script |
 | `gpu_mode` | Suggested GPU mode for the dots |
+| `type` | `dots`, `shell`, or `meta` |
+| `difficulty` | `easy`, `medium`, or `hard` |
+| `purpose` | Comma-separated: `daily`, `gaming`, `developer`, `minimal`, `aesthetic`, `shell`, `accessibility` |
+| `readiness` | `ready`, `partial`, or `manual` |
+| `notes` | Short human-readable note |
+| `installer` | Installer path inside the repo (installer mode) |
+| `interpreter` | `bash` or `python3` (installer mode) |
+| `installer_args` | Arguments passed to the installer |
+| `submodules` | `yes` to clone/update git submodules |
+| `backup_config` | `yes` to back up `~/.config` before an unknown installer/command |
+| `command` | Shell command to run (command mode) |
 
 `copy` destinations are relative to `$HOME`; a leading `/` means an absolute path.
 

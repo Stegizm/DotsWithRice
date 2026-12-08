@@ -1,0 +1,16 @@
+id=nwg-shell
+name=nwg-shell
+description=GTK3 shell and meta installer for sway and Hyprland
+repo=https://github.com/nwg-piotr/nwg-shell
+branch=main
+install_mode=command
+packages=hyprland nwg-shell nwg-dock-hyprland
+command=nwg-shell-installer --all
+multilib=yes
+gpu_mode=offload
+backup_config=yes
+type=meta
+difficulty=easy
+purpose=daily,accessibility
+readiness=ready
+notes=Official extra meta package; copies default configs with --all

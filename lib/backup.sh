@@ -38,6 +38,20 @@ backup_path() {
   log "backup: $p -> $dest"
 }
 
+# Back up the whole ~/.config tree before running an unknown installer/command.
+backup_config_tree() {
+  local cfg="$HOME/.config"
+  [[ -d $cfg ]] || return 0
+  [[ -n "$BACKUP_DIR" ]] || backup_begin manual >/dev/null
+  mkdir -p "$BACKUP_DIR/home"
+  if (( DRY_RUN )); then
+    printf '%s\n' "${C_DIM}[dry-run] backup:${C_RESET} $cfg -> $BACKUP_DIR/home/"
+    return 0
+  fi
+  cp -a "$cfg" "$BACKUP_DIR/home/"
+  ok "Backed up ~/.config to $BACKUP_DIR/home/.config"
+}
+
 # Restore a backup directory (default: the most recent one).
 restore_backup() {
   local dir=${1:-}

@@ -54,6 +54,42 @@ manifest_parse() {
   done <"$file"
 }
 
+# --- Evaluation ------------------------------------------------------------
+# Compact label used in selection menus: [readiness · difficulty · purpose]
+dots_eval_suffix() {
+  local type=${M[type]:-dots} diff=${M[difficulty]:-medium} ready=${M[readiness]:-partial} purp=${M[purpose]:-daily}
+  local first=${purp%%,*}
+  if [[ $type == dots ]]; then
+    printf '[%s · %s · %s]' "$ready" "$diff" "$first"
+  else
+    printf '[%s · %s · %s]' "$type" "$ready" "$diff"
+  fi
+}
+
+dots_eval_suffix_for_ref() {
+  local ref=$1 mf
+  [[ $ref =~ ^https?:// ]] && { printf '%s' ""; return 0; }
+  mf=$ref; [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
+  [[ -r $mf ]] || { printf '%s' ""; return 0; }
+  ( manifest_parse "$mf" 2>/dev/null && dots_eval_suffix ) || printf '%s' ""
+}
+
+dots_eval_validate() {
+  local type=${M[type]:-} diff=${M[difficulty]:-} ready=${M[readiness]:-} purp=${M[purpose]:-}
+  local tok
+  local -a parts
+  [[ $type =~ ^(dots|shell|meta)$ ]] || return 1
+  [[ $diff =~ ^(easy|medium|hard)$ ]] || return 1
+  [[ $ready =~ ^(ready|partial|manual)$ ]] || return 1
+  [[ -n $purp ]] || return 1
+  IFS=',' read -ra parts <<< "$purp"
+  for tok in "${parts[@]}"; do
+    tok=${tok// /}
+    [[ $tok =~ ^(daily|gaming|developer|minimal|aesthetic|shell|accessibility)$ ]] || return 1
+  done
+  return 0
+}
+
 manifest_preview() {
   local id=$1
   ui_header
@@ -61,17 +97,25 @@ manifest_preview() {
   printf '  ID          : %s\n' "$id"
   printf '  Name        : %s\n' "${M[name]:-$id}"
   printf '  Description : %s\n' "${M[description]:-}"
+  printf '  Type        : %s\n' "${M[type]:-dots}"
+  printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
+  printf '  Purpose     : %s\n' "${M[purpose]:-daily}"
+  printf '  Readiness   : %s\n' "${M[readiness]:-partial}"
+  printf '  Notes       : %s\n' "${M[notes]:-}"
   printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"
   printf '  Mode        : %s\n' "${M[install_mode]:-manifest}"
   printf '  Packages    : %s\n' "${M[packages]:-none}"
   printf '  AUR         : %s\n' "${M[aur]:-none}"
   printf '  Copy        : %s\n' "${M[copy]:-none}"
+  printf '  Installer   : %s %s\n' "${M[installer]:-none}" "${M[installer_args]:-}"
+  printf '  Command     : %s\n' "${M[command]:-none}"
   printf '  Post-hook   : %s\n' "${M[post]:-none}"
   printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   ui_hr
-  if [[ ${M[install_mode]:-manifest} == installer ]]; then
-    warn "This dots repo will run its own installer script (third-party code)."
-  fi
+  case ${M[install_mode]:-manifest} in
+    installer) warn "This dots repo will run its own installer script (third-party code)." ;;
+    command)   warn "This entry will run a custom install command (third-party code)." ;;
+  esac
 }
 
 # --- Installation presets --------------------------------------------------
@@ -176,9 +220,14 @@ dots_clone_repo() {
       git -C "$REPO_DIR" checkout "$branch" 2>/dev/null || true
     fi
     git -C "$REPO_DIR" pull --ff-only || warn "pull failed (local changes may exist)."
+    if [[ ${M[submodules]:-no} == yes ]]; then
+      git -C "$REPO_DIR" submodule update --init --recursive --depth=1 \
+        || warn "submodule update failed."
+    fi
   else
     info "Cloning repo: $repo"
     local -a args=(clone --depth=1)
+    [[ ${M[submodules]:-no} == yes ]] && args+=(--recurse-submodules --shallow-submodules)
     [[ -n $branch ]] && args+=(--branch "$branch")
     args+=("$repo" "$REPO_DIR")
     git "${args[@]}" || die "Could not clone repo: $repo"
@@ -404,7 +453,8 @@ dots_install_manifest() {
 }
 
 dots_install_installer() {
-  local id=$1 cand script="" before after
+  local id=$1 cand script="" before after interp
+  local -a iargs=()
   if (( DRY_RUN )); then
     info "[dry-run] installer mode: $id (${M[installer]:-install.sh})"
     return 0
@@ -414,11 +464,28 @@ dots_install_installer() {
     if [[ -f "$REPO_DIR/$cand" ]]; then script="$REPO_DIR/$cand"; break; fi
   done
   [[ -n $script ]] || die "Installer not found (id=$id)."
-  warn "A third-party installer will run: $script"
+
+  interp=${M[interpreter]:-}
+  if [[ -z $interp ]]; then
+    case $script in
+      *.py) interp=python3 ;;
+      *)    interp=bash ;;
+    esac
+  fi
+  if [[ -n ${M[installer_args]:-} ]]; then
+    read -r -a iargs <<< "${M[installer_args]}"
+  fi
+
+  if [[ ${M[backup_config]:-no} == yes ]]; then
+    backup_begin "installer-$id" >/dev/null
+    backup_config_tree
+  fi
+
+  warn "A third-party installer will run: $interp ${script#"$REPO_DIR"/} ${iargs[*]}"
   confirm "Run it?" n || die "Cancelled by user."
   before=$(mktemp); after=$(mktemp)
   _snapshot_user_state "$before"
-  if ! ( cd "$REPO_DIR" && bash "$script" ); then
+  if ! ( cd "$REPO_DIR" && "$interp" "$script" "${iargs[@]}" ); then
     rm -f "$before" "$after"
     die "Installer failed: $script"
   fi
@@ -426,6 +493,33 @@ dots_install_installer() {
   _snapshot_new_tracked "$before" "$after"
   rm -f "$before" "$after"
   ok "Installer finished; new user files were added to ownership (best-effort)."
+}
+
+dots_run_command() {
+  local id=$1 cmd=${2:-} before after
+  [[ -n $cmd ]] || die "install_mode=command requires command=."
+  warn "A custom install command will run: $cmd"
+  confirm "Run it?" n || die "Cancelled by user."
+
+  if (( ! DRY_RUN )) && [[ ${M[backup_config]:-yes} == yes ]]; then
+    backup_begin "command-$id" >/dev/null
+    backup_config_tree
+  fi
+
+  before=$(mktemp); after=$(mktemp)
+  _snapshot_user_state "$before"
+  if (( DRY_RUN )); then
+    printf '%s\n' "${C_DIM}[dry-run] command:${C_RESET} $cmd"
+  else
+    if ! ( cd "${REPO_DIR:-$HOME}" && bash -c "$cmd" ); then
+      rm -f "$before" "$after"
+      die "Command failed: $cmd"
+    fi
+    _snapshot_user_state "$after"
+    _snapshot_new_tracked "$before" "$after"
+  fi
+  rm -f "$before" "$after"
+  ok "Command finished; new user files were added to ownership (best-effort)."
 }
 
 dots_install_selected() {
@@ -451,11 +545,23 @@ dots_install_selected() {
   if [[ ${M[multilib]:-no} == yes ]]; then
     ensure_multilib || warn "multilib is not enabled; 32-bit packages may fail."
   fi
-  if [[ -n ${M[repo]:-} ]]; then
+
+  if [[ $mode == command ]]; then
+    # Command-mode entries provide their own packages/aur/deps.
+    if [[ -n ${M[packages]:-} ]]; then
+      # shellcheck disable=SC2086
+      _install_list_official ${M[packages]} || warn "Some official packages could not be installed."
+    fi
+    if [[ -n ${M[aur]:-} ]]; then
+      # shellcheck disable=SC2086
+      _install_list_aur ${M[aur]} || warn "Some AUR packages could not be installed."
+    fi
+  elif [[ -n ${M[repo]:-} ]]; then
     dots_clone_repo "$id" "${M[repo]}" "${M[branch]:-}"
   fi
 
   case $mode in
+    command)   dots_run_command "$id" "${M[command]:-}" ;;
     installer) dots_install_installer "$id" ;;
     manifest|*) dots_install_manifest "$id" ;;
   esac
@@ -505,11 +611,16 @@ dots_prompt_custom() {
 
 dots_choose() {
   dots_load_registry
-  ui_header
+  ui_clear
   local -a labels=()
-  local i
+  local i suffix
   for ((i=0; i<${#REG_ID[@]}; i++)); do
-    labels+=("${REG_NAME[i]}  (${REG_ID[i]})")
+    suffix=$(dots_eval_suffix_for_ref "${REG_MANIFEST[i]}")
+    if [[ -n $suffix ]]; then
+      labels+=("${REG_NAME[i]}  (${REG_ID[i]}) $suffix")
+    else
+      labels+=("${REG_NAME[i]}  (${REG_ID[i]})")
+    fi
   done
   labels+=("Custom manifest / repo URL")
   labels+=("Back")
@@ -526,6 +637,41 @@ dots_choose() {
   DOTS_SELECTED_NAME=${REG_NAME[MENU_RESULT]}
   DOTS_SELECTED_MANIFEST=${REG_MANIFEST[MENU_RESULT]}
   return 0
+}
+
+# --- Info ------------------------------------------------------------------
+dots_show_info() {
+  local id=$1 ref=$2 mf tmp
+  mf=$(dots_manifest_path "$ref") || die "Could not fetch manifest: $ref"
+  if [[ $mf =~ ^https?:// ]]; then
+    tmp=$(mktemp)
+    curl -fsSL "$mf" -o "$tmp" || { rm -f "$tmp"; die "Could not download manifest: $ref"; }
+    manifest_parse "$tmp"
+    rm -f "$tmp"
+  else
+    manifest_parse "$mf"
+  fi
+
+  ui_header
+  ui_title "Dots information"
+  printf '  ID          : %s\n' "$id"
+  printf '  Name        : %s\n' "${M[name]:-$id}"
+  printf '  Description : %s\n' "${M[description]:-}"
+  printf '  Type        : %s\n' "${M[type]:-dots}"
+  printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
+  printf '  Purpose     : %s\n' "${M[purpose]:-daily}"
+  printf '  Readiness   : %s\n' "${M[readiness]:-partial}"
+  printf '  Notes       : %s\n' "${M[notes]:-}"
+  printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"
+  printf '  Mode        : %s\n' "${M[install_mode]:-manifest}"
+  printf '  Packages    : %s\n' "${M[packages]:-none}"
+  printf '  AUR         : %s\n' "${M[aur]:-none}"
+  printf '  Installer   : %s %s\n' "${M[installer]:-none}" "${M[installer_args]:-}"
+  printf '  Command     : %s\n' "${M[command]:-none}"
+  printf '  Copy        : %s\n' "${M[copy]:-none}"
+  printf '  Post-hook   : %s\n' "${M[post]:-none}"
+  printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
+  ui_hr
 }
 
 # --- Uninstall -------------------------------------------------------------

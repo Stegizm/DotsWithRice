@@ -35,7 +35,8 @@ Interactive:
   (no options)            Open the main menu
 
 Actions:
-  --list                  List known dots collections
+  --list                  List known dots collections with evaluation
+  --info <id|ref>         Show details and evaluation for one entry
   --install <id|ref>      Install dots (id, manifest path or URL)
   --uninstall             Remove installed dots (asks about packages)
   --switch                Remove current dots and install new ones
@@ -65,11 +66,26 @@ EOF
 
 dots_print_list() {
   dots_load_registry
-  local i
-  printf '%-12s %-34s %s\n' "ID" "NAME" "MANIFEST"
-  printf '%-12s %-34s %s\n' "------------" "----------------------------------" "--------"
+  local i mf
+  printf '%-12s %-36s %-6s %-10s %-26s %s\n' "ID" "NAME" "TYPE" "DIFFICULTY" "PURPOSE" "READY"
+  printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+    "------------" "------------------------------------" "------" "----------" "--------------------------" "-----"
   for ((i=0; i<${#REG_ID[@]}; i++)); do
-    printf '%-12s %-34s %s\n' "${REG_ID[i]}" "${REG_NAME[i]}" "${REG_MANIFEST[i]}"
+    mf=${REG_MANIFEST[i]}
+    if [[ $mf =~ ^https?:// ]]; then
+      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+        "${REG_ID[i]}" "${REG_NAME[i]}" "remote" "-" "-" "-"
+      continue
+    fi
+    [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
+    if [[ -r $mf ]] && manifest_parse "$mf" 2>/dev/null; then
+      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+        "${REG_ID[i]}" "${REG_NAME[i]}" \
+        "${M[type]:-?}" "${M[difficulty]:-?}" "${M[purpose]:-?}" "${M[readiness]:-?}"
+    else
+      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+        "${REG_ID[i]}" "${REG_NAME[i]}" "?" "?" "?" "?"
+    fi
   done
 }
 
@@ -295,10 +311,10 @@ self_test() {
         local mf="${REG_MANIFEST[i]}"
         [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
         if [[ -r $mf ]]; then
-          if ( manifest_parse "$mf" && [[ -n ${M[id]:-} && -n ${M[name]:-} ]] ); then
-            printf 'ok   %-10s manifest\n' "$id"
+          if ( manifest_parse "$mf" && [[ -n ${M[id]:-} && -n ${M[name]:-} ]] && dots_eval_validate ); then
+            printf 'ok   %-12s manifest + evaluation\n' "$id"
           else
-            printf 'FAIL %-10s manifest missing fields\n' "$id"; rc=1
+            printf 'FAIL %-12s manifest/evaluation invalid\n' "$id"; rc=1
           fi
         else
           printf 'FAIL %-10s manifest missing: %s\n' "$id" "$mf"; rc=1
@@ -376,6 +392,7 @@ main_menu() {
 # --- Argument parsing ------------------------------------------------------
 ACTION=""
 OPT_INSTALL=""
+OPT_INFO=""
 ROLLBACK_DIR=""
 GPU_ARG=""
 PRESET_ARG=""
@@ -393,6 +410,9 @@ while (($#)); do
     --gpu-doctor) ACTION=gpu-doctor ;;
     --settings) ACTION=settings ;;
     --install-tools) ACTION=install-tools ;;
+    --info)
+      ACTION=info; OPT_INFO=${2:-}; shift ;;
+    --info=*) ACTION=info; OPT_INFO=${1#*=} ;;
     --install)
       ACTION=install; OPT_INSTALL=${2:-}; shift ;;
     --install=*) ACTION=install; OPT_INSTALL=${1#*=} ;;
@@ -415,6 +435,11 @@ case $ACTION in
     ;;
   self-test)
     self_test || exit 1
+    ;;
+  info)
+    [[ -n $OPT_INFO ]] || die "--info requires an id or manifest."
+    ref=$(resolve_ref "$OPT_INFO")
+    dots_show_info "$OPT_INFO" "$ref"
     ;;
   rollback)
     preflight

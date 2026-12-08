@@ -1,0 +1,17 @@
+id=sh1zicus
+name=sh1zicus dots-hyprland
+description=Quickshell-based fork of end-4 dots with a setup script
+repo=https://github.com/sh1zicus/dots-hyprland
+branch=main
+install_mode=installer
+installer=setup
+installer_args=install
+submodules=yes
+multilib=yes
+gpu_mode=offload
+backup_config=yes
+type=dots
+difficulty=medium
+purpose=aesthetic,daily
+readiness=partial
+notes=Fork of end-4; requires git submodules

@@ -51,6 +51,22 @@ printf '\n== dots registry ==\n'
   ((${#REG_ID[@]} >= 1))
 ) && pass "registry" || bad "registry"
 
+printf '\n== list and info ==\n'
+list_out=$(HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
+  XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --list)
+if [[ $list_out == *DIFFICULTY* ]]; then
+  pass "list evaluation columns"
+else
+  bad "list evaluation columns"
+fi
+info_out=$(HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
+  XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --info example)
+if [[ $info_out == *Readiness* ]]; then
+  pass "info evaluation"
+else
+  bad "info evaluation"
+fi
+
 if (( fail )); then
   printf '\n%d test(s) failed.\n' "$fail"
   exit 1

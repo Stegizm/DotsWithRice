@@ -1,0 +1,15 @@
+id=colorshell
+name=Colorshell
+description=Colorful AGS/GTK4 shell for Hyprland (shell only)
+repo=https://github.com/retrozinndev/colorshell
+branch=main
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload
+backup_config=yes
+type=shell
+difficulty=medium
+purpose=shell,aesthetic
+readiness=partial
+notes=Shell only; integrate it with your existing Hyprland configuration

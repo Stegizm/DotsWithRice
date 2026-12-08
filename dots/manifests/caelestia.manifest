@@ -1,0 +1,16 @@
+id=caelestia
+name=Caelestia
+description=Material You style Hyprland dots with the Caelestia shell
+repo=https://github.com/caelestia-dots/caelestia
+branch=main
+install_mode=command
+command=caelestia install
+aur=caelestia-cli
+multilib=yes
+gpu_mode=offload
+backup_config=yes
+type=dots
+difficulty=medium
+purpose=aesthetic,daily
+readiness=ready
+notes=CLI based install via AUR caelestia-cli; no login manager included
