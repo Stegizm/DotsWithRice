@@ -198,6 +198,7 @@ do_gpu_menu() {
 
 gpu_power_profile_menu() {
   detect_power_daemon
+  ui_header
   ui_menu "Power profile" "power-saver" "balanced" "performance" "Back" || return 0
   case $MENU_RESULT in
     0) power_set_profile power-saver ;;
@@ -318,7 +319,7 @@ self_test() {
 main_menu() {
   local active active_name gpu_line mode_line ppd_txt install_label
   while true; do
-    ui_header
+    ui_clear
     detect_gpus
     detect_power_daemon
     active=$(state_active)
@@ -347,6 +348,7 @@ main_menu() {
     printf "   %s•%s Offloads games to the dGPU on demand (prime offload)\n" "$C_DIM" "$C_RESET"
     printf '   %s•%s Takes a backup at every step; --rollback restores it\n' "$C_DIM" "$C_RESET"
     ui_hr
+    ui_banner
 
     install_label="Install dots"
     [[ -n $active ]] && install_label="Install new dots (on top of current)"

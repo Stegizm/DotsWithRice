@@ -5,8 +5,7 @@
 ui_clear() { [[ -t 1 ]] && printf '\033[H\033[2J'; }
 ui_hr() { printf '%s\n' "${C_DIM}------------------------------------------------------------${C_RESET}"; }
 
-ui_header() {
-  ui_clear
+ui_banner() {
   printf '%s\n' "${C_MAG}${C_BOLD}"
   printf '%s\n' "  ╔╦╗╦ ╦╦═╗   ╦  ╔═╗╦ ╦╔╗╔╔═╗╦ ╦╔═╗╦═╗"
   printf '%s\n' "   ║║║║║╠╦╝   ║  ╠═╣║ ║║║║║  ╠═╣║╣ ╠╦╝"
@@ -16,6 +15,11 @@ ui_header() {
   printf '\n'
 }
 
+ui_header() {
+  ui_clear
+  ui_banner
+}
+
 ui_title() { printf '%s\n\n' "${C_CYAN}${C_BOLD}$*${C_RESET}"; }
 
 ui_info()   { info "$*"; }
@@ -23,7 +27,29 @@ ui_warn()   { warn "$*"; }
 ui_ok()     { ok "$*"; }
 ui_err()    { err "$*"; }
 
+# Draw the menu in place, without clearing the rest of the screen.
+_ui_menu_draw() {
+  local title=$1 sel=$2
+  shift 2
+  local -a opts=("$@")
+  local n=${#opts[@]} i
+  ui_title "$title"
+  ui_hr
+  printf '\n'
+  for ((i=0; i<n; i++)); do
+    if (( i == sel )); then
+      printf '  %s▶%s %s%d)%s %s%s%s\n' \
+        "$C_CYAN" "$C_RESET" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "${opts[i]}" "$C_RESET"
+    else
+      printf '    %s%d)%s %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${opts[i]}"
+    fi
+  done
+  printf '\n%s  ↑/↓ or j/k • Enter: select • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
+}
+
 # ui_menu <title> <option...> -> MENU_RESULT index
+# The menu is anchored at the current cursor position; anything already on
+# screen above it (header, status, banner) is preserved.
 ui_menu() {
   local title=$1; shift
   local -a opts=("$@")
@@ -44,20 +70,9 @@ ui_menu() {
   fi
 
   printf '\033[?25l'
+  printf '\033[s'   # save the anchor position
+  _ui_menu_draw "$title" "$sel" "${opts[@]}"
   while true; do
-    printf '\033[H\033[2J'
-    ui_title "$title"
-    ui_hr
-    printf '\n'
-    for ((i=0; i<n; i++)); do
-      if (( i == sel )); then
-        printf '  %s▶%s %s%d)%s %s%s%s\n' \
-          "$C_CYAN" "$C_RESET" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "${opts[i]}" "$C_RESET"
-      else
-        printf '    %s%d)%s %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${opts[i]}"
-      fi
-    done
-    printf '\n%s  ↑/↓ or j/k • Enter: select • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
     IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
     case $key in
       $'\e')
@@ -82,6 +97,9 @@ ui_menu() {
     esac
     (( sel < 0 )) && sel=$((n-1))
     (( sel >= n )) && sel=0
+    printf '\033[u'   # restore anchor
+    printf '\033[J'   # clear only the menu area
+    _ui_menu_draw "$title" "$sel" "${opts[@]}"
   done
   printf '\033[?25h'
   MENU_RESULT=$sel

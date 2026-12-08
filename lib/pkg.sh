@@ -123,6 +123,7 @@ pkg_remove_interactive() {
     yes) info "Keeping packages."; return 0 ;;
     no)  ;;
     *)
+      ui_header
       ui_menu "What should happen to these packages?" \
         "Keep them (safer, shared dependencies stay intact)" \
         "Remove them (pacman -Rns --noconfirm)" || return 0

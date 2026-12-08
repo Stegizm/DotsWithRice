@@ -505,6 +505,7 @@ dots_prompt_custom() {
 
 dots_choose() {
   dots_load_registry
+  ui_header
   local -a labels=()
   local i
   for ((i=0; i<${#REG_ID[@]}; i++)); do
