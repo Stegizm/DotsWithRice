@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.png" alt="DWR Launcher logo" width="260">
+<img src="assets/logo.png" alt="DWR Launcher logo" width="160">
 
 # DWR Launcher
 
