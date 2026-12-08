@@ -1,0 +1,9 @@
+id=christitus
+name=Chris Titus Hyprland
+description=Arch Hyprland installer and configuration by Chris Titus Tech (via set-hypr.sh)
+repo=https://github.com/ChrisTitusTech/hyprland-titus
+branch=main
+install_mode=installer
+installer=set-hypr.sh
+multilib=yes
+gpu_mode=offload

@@ -1,0 +1,9 @@
+id=elifouts
+name=elifouts Dotfiles
+description=Hyprland dotfiles for Arch with an interactive installer (via InstallScripts/install.sh)
+repo=https://github.com/elifouts/Dotfiles
+branch=main
+install_mode=installer
+installer=InstallScripts/install.sh
+multilib=yes
+gpu_mode=offload

@@ -1,0 +1,9 @@
+id=soldoes
+name=SolDoesTech Hyprland
+description=Quick Hyprland setup for a fresh Arch system by SolDoesTech (via set-hypr)
+repo=https://github.com/SolDoesTech/hyprland
+branch=main
+install_mode=installer
+installer=set-hypr
+multilib=yes
+gpu_mode=offload

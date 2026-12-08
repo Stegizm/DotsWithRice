@@ -25,6 +25,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Installation](#installation)
 - [Usage](#usage)
 - [Installation presets](#installation-presets)
+- [Bundled dots collections](#bundled-dots-collections)
 - [How it works](#how-it-works)
 - [Switching dots and ownership](#switching-dots-and-ownership)
 - [Manifest format](#manifest-format)
@@ -172,6 +173,33 @@ Example:
 
 The GPU mode is chosen separately (GPU/power menu or `--gpu`). A manifest can
 suggest a default with `gpu_mode=offload|nvidia`.
+
+---
+
+## Bundled dots collections
+
+Run `./launcher.sh --list` for the current registry.
+
+| ID | Collection | Upstream |
+|----|------------|----------|
+| `end4` | end-4 dots-hyprland | `end-4/dots-hyprland` |
+| `hyprdots` | Hyprdots (Prasanth) | `prasanthrangan/hyprdots` |
+| `ml4w` | ML4W dotfiles | `mylinuxforwork/dotfiles` |
+| `jakoolit` | JaKooLit Hyprland-Dots | `JaKooLit/Hyprland-Dots` |
+| `hyde` | HyDE | `HyDE-Project/HyDE` |
+| `elifouts` | elifouts Dotfiles | `elifouts/Dotfiles` |
+| `43pr` | 43PR dotfiles | `43PR/dotfiles` |
+| `christitus` | Chris Titus Hyprland | `ChrisTitusTech/hyprland-titus` |
+| `soldoes` | SolDoesTech Hyprland | `SolDoesTech/hyprland` |
+
+These entries use their upstream installers: the launcher clones the repository,
+runs the verified installer, and snapshots new user files for best-effort
+ownership tracking. Upstream scripts can change; review them with
+`./launcher.sh --dry-run --install <id> --preset minimal` first if you want to
+inspect the plan.
+
+A demo entry (`example`) installs no packages and only writes a harmless file,
+which is useful for testing the launcher safely.
 
 ---
 

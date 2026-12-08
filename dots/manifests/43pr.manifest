@@ -1,0 +1,9 @@
+id=43pr
+name=43PR dotfiles
+description=Hyprland + Quickshell setup for Arch-based distributions (via install.sh)
+repo=https://github.com/43PR/dotfiles
+branch=main
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload

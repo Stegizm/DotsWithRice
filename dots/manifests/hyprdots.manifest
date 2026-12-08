@@ -1,0 +1,9 @@
+id=hyprdots
+name=Hyprdots (Prasanth)
+description=Aesthetic, dynamic and minimal Hyprland dots for Arch (via Scripts/install.sh)
+repo=https://github.com/prasanthrangan/hyprdots
+branch=main
+install_mode=installer
+installer=Scripts/install.sh
+multilib=yes
+gpu_mode=offload
