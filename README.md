@@ -4,7 +4,7 @@
 
 # DWR Launcher
 
-**DotsWithRice** — a terminal-based Hyprland dots installer and hybrid GPU helper.
+**DotsWithRice Launcher** — a terminal-based Hyprland dots installer and hybrid GPU helper.
 
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
