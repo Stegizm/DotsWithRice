@@ -65,7 +65,7 @@ Masaüstü ortamı olmayan **Arch / Arch tabanlı** sistemlerde çalışır.
 ## Kurulum
 
 ```bash
-git clone https://github.com/stegizm/DotsWithRice.git dots-launcher
+git clone https://github.com/Stegizm/DotsWithRice.git dots-launcher
 cd dots-launcher
 chmod +x launcher.sh
 ./launcher.sh
