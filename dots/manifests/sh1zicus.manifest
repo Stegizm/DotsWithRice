@@ -12,6 +12,6 @@ gpu_mode=offload
 backup_config=yes
 type=dots
 difficulty=medium
-purpose=aesthetic,daily
+purpose=aesthetic,quickshell,theming
 readiness=partial
 notes=Fork of end-4; requires git submodules

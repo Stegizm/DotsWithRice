@@ -66,21 +66,22 @@ dots_eval_validate() {
   IFS=',' read -ra parts <<< "$purp"
   for tok in "${parts[@]}"; do
     tok=${tok// /}
-    [[ $tok =~ ^(daily|gaming|developer|minimal|aesthetic|shell|accessibility)$ ]] || return 1
+    [[ $tok =~ ^(daily|gaming|developer|minimal|aesthetic|performance|productivity|media|shell|accessibility|keyboard|laptop|theming|low-resource|quickshell|material-you|beginner|wayland)$ ]] || return 1
   done
   return 0
 }
 
 manifest_preview() {
-  local id=$1
+  local id=$1 purp
   ui_header
   ui_title "Installation preview"
+  purp=${M[purpose]:-daily}; purp=${purp//,/, }
   printf '  ID          : %s\n' "$id"
   printf '  Name        : %s\n' "${M[name]:-$id}"
   printf '  Description : %s\n' "${M[description]:-}"
   printf '  Type        : %s\n' "${M[type]:-dots}"
   printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
-  printf '  Purpose     : %s\n' "${M[purpose]:-daily}"
+  printf '  Purpose     : %s\n' "$purp"
   printf '  Readiness   : %s\n' "${M[readiness]:-partial}"
   printf '  Notes       : %s\n' "${M[notes]:-}"
   printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"
@@ -103,8 +104,8 @@ manifest_preview() {
 choose_preset() {
   if [[ -n ${PRESET_ARG:-} ]]; then
     case $PRESET_ARG in
-      minimal|daily|gaming|developer|custom) PRESET=$PRESET_ARG; return 0 ;;
-      *) die "Invalid --preset '$PRESET_ARG' (minimal|daily|gaming|developer|custom)." ;;
+      minimal|daily|gaming|developer|all-in-one|custom) PRESET=$PRESET_ARG; return 0 ;;
+      *) die "Invalid --preset '$PRESET_ARG' (minimal|daily|gaming|developer|all-in-one|custom)." ;;
     esac
   fi
   ui_header
@@ -115,13 +116,15 @@ choose_preset() {
     "Daily driver - audio, network, portals, fonts, terminal, login manager" \
     "Gaming - daily driver + gamemode, mangohud, gamescope, 32-bit" \
     "Developer - daily driver + base-devel, git, neovim, tmux, CLI tools" \
+    "All-in-one - daily driver + gaming tools + developer tools" \
     "Custom - ask me for each optional component" || return 1
   case $MENU_RESULT in
     0) PRESET=minimal ;;
     1) PRESET=daily ;;
     2) PRESET=gaming ;;
     3) PRESET=developer ;;
-    4) PRESET=custom ;;
+    4) PRESET=all-in-one ;;
+    5) PRESET=custom ;;
   esac
   return 0
 }
@@ -138,6 +141,7 @@ preset_summary() {
     daily)     printf '  Extras  : desktop stack, login manager (if missing)\n' ;;
     gaming)    printf '  Extras  : desktop stack, gaming tools, 32-bit, login manager (if missing)\n' ;;
     developer) printf '  Extras  : desktop stack, dev tools, login manager (if missing)\n' ;;
+    all-in-one) printf '  Extras  : desktop stack, gaming tools, 32-bit, dev tools, login manager (if missing)\n' ;;
     custom)    printf '  Extras  : prompted individually\n' ;;
   esac
   printf '  Upgrade : full system upgrade before install\n'
@@ -163,6 +167,13 @@ apply_preset() {
     developer)
       info "Preset: developer"
       install_base_stack
+      install_dev_stack
+      install_login_manager_if_missing
+      ;;
+    all-in-one)
+      info "Preset: all-in-one"
+      install_base_stack
+      install_game_pkgs
       install_dev_stack
       install_login_manager_if_missing
       ;;
@@ -590,6 +601,19 @@ dots_prompt_custom() {
   printf '%s' "$f"
 }
 
+_dots_purpose_short() {
+  local raw=$1 out="" tok i
+  local -a parts
+  IFS=',' read -ra parts <<< "$raw"
+  for ((i=0; i<${#parts[@]} && i<2; i++)); do
+    tok=${parts[i]// /}
+    [[ -n $tok ]] || continue
+    [[ -n $out ]] && out+=" · "
+    out+=$tok
+  done
+  printf '%s' "$out"
+}
+
 _dots_fit() {
   local s=$1 max=$2
   if (( ${#s} > max )); then
@@ -640,7 +664,7 @@ dots_choose() {
     printf '  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
     for ((i=0; i<n; i++)); do
       if [[ ${row_kind[i]} == dots ]]; then
-        purp=${row_purpose[i]//,/, }
+        purp=$(_dots_purpose_short "${row_purpose[i]}")
         printf '  %2d)   %-28s  %-5s  %-7s  %-7s  %s\n' \
           "$((i+1))" "${row_name[i]}" "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purp"
       else
@@ -665,7 +689,7 @@ dots_choose() {
         "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
       for ((i=0; i<n; i++)); do
         if [[ ${row_kind[i]} == dots ]]; then
-          purp=${row_purpose[i]//,/, }
+          purp=$(_dots_purpose_short "${row_purpose[i]}")
           name_str=$(_dots_fit "${row_name[i]}" 28)
           purpose_str=$(_dots_fit "$purp" 24)
           if (( i == sel )); then
@@ -732,7 +756,7 @@ dots_choose() {
 
 # --- Info ------------------------------------------------------------------
 dots_show_info() {
-  local id=$1 ref=$2 mf tmp
+  local id=$1 ref=$2 mf tmp purp
   mf=$(dots_manifest_path "$ref") || die "Could not fetch manifest: $ref"
   if [[ $mf =~ ^https?:// ]]; then
     tmp=$(mktemp)
@@ -745,12 +769,13 @@ dots_show_info() {
 
   ui_header
   ui_title "Dots information"
+  purp=${M[purpose]:-daily}; purp=${purp//,/, }
   printf '  ID          : %s\n' "$id"
   printf '  Name        : %s\n' "${M[name]:-$id}"
   printf '  Description : %s\n' "${M[description]:-}"
   printf '  Type        : %s\n' "${M[type]:-dots}"
   printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
-  printf '  Purpose     : %s\n' "${M[purpose]:-daily}"
+  printf '  Purpose     : %s\n' "$purp"
   printf '  Readiness   : %s\n' "${M[readiness]:-partial}"
   printf '  Notes       : %s\n' "${M[notes]:-}"
   printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"

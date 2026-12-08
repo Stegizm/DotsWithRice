@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=medium
-purpose=daily
+purpose=daily,productivity,quickshell
 readiness=ready
 notes=Hyprland + Quickshell; symlinked configuration

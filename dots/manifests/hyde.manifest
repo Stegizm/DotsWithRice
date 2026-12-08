@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=medium
-purpose=aesthetic,daily
+purpose=aesthetic,theming,media
 readiness=ready
 notes=Large themed environment; installer handles dependencies

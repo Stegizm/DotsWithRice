@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=easy
-purpose=minimal,daily
+purpose=minimal,beginner,keyboard
 readiness=partial
 notes=Minimal base installer; some manual tuning may be needed

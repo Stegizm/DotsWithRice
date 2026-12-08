@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=easy
-purpose=daily
+purpose=daily,beginner,productivity
 readiness=ready
 notes=Beginner-friendly full desktop setup

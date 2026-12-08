@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=easy
-purpose=daily,aesthetic
+purpose=daily,theming,beginner
 readiness=ready
 notes=Distro-friendly installer

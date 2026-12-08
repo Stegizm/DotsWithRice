@@ -10,6 +10,6 @@ gpu_mode=offload
 backup_config=yes
 type=shell
 difficulty=medium
-purpose=shell,aesthetic
+purpose=shell,theming,aesthetic
 readiness=partial
 notes=Shell only; integrate it with your existing Hyprland configuration

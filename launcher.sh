@@ -40,7 +40,7 @@ Actions:
   --install <id|ref>      Install dots (id, manifest path or URL)
   --uninstall             Remove installed dots (asks about packages)
   --switch                Remove current dots and install new ones
-  --preset <name>         Preset for --install: minimal|daily|gaming|developer|custom
+  --preset <name>         Preset for --install: minimal|daily|gaming|developer|all-in-one|custom
   --gpu <offload|nvidia|integrated|hybrid>
                           Set the GPU mode (nvidia/integrated/hybrid use envycontrol)
   --gpu-doctor            Run GPU diagnostics

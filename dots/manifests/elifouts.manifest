@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=medium
-purpose=aesthetic,daily
+purpose=aesthetic,daily,theming
 readiness=ready
 notes=Interactive installer with full and standalone options

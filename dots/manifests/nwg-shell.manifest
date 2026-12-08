@@ -11,6 +11,6 @@ gpu_mode=offload
 backup_config=yes
 type=meta
 difficulty=easy
-purpose=daily,accessibility
+purpose=daily,accessibility,productivity
 readiness=ready
 notes=Official extra meta package; copies default configs with --all

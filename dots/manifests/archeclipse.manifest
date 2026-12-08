@@ -11,6 +11,6 @@ gpu_mode=offload
 backup_config=yes
 type=dots
 difficulty=easy
-purpose=daily,aesthetic
+purpose=daily,performance,theming
 readiness=ready
 notes=Python one-command installer; dependencies are installed automatically

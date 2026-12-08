@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-alpha-orange)
-![version](https://img.shields.io/badge/version-0.1.2-blue)
+![version](https://img.shields.io/badge/version-0.1.3-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -59,7 +59,7 @@ another without losing your own files, and every destructive step is backed up.
 
 - **Pure Bash + ANSI UI** — no `gum`, `whiptail`, or `fzf` dependency.
 - **Install / switch / uninstall** — full lifecycle from one menu.
-- **Preset-driven installs** — Minimal, Daily driver, Gaming, Developer, or Custom.
+- **Preset-driven installs** — Minimal, Daily driver, Gaming, Developer, All-in-one, or Custom.
 - **Ownership tracking** — only files placed by the launcher are removed on switch;
   your own files are preserved.
 - **Hybrid GPU support** — desktop on the iGPU, games on the NVIDIA dGPU via PRIME
@@ -164,12 +164,14 @@ packages are installed alongside the dots.
 | **Daily driver** | Base desktop stack (PipeWire, NetworkManager, Bluetooth, portals, fonts, Kitty) and a login manager (SDDM) if none is present. |
 | **Gaming** | Daily driver + `gamemode`, `mangohud`, `gamescope` and 32-bit variants. |
 | **Developer** | Daily driver + `base-devel`, `git`, `neovim`, `tmux`, `ripgrep`, `fd`, `fzf`, `jq`. |
+| **All-in-one** | Daily driver + gaming tools + developer tools + login manager if needed. |
 | **Custom** | Prompts individually for each optional component. |
 
 Example:
 
 ```bash
 ./launcher.sh --install end4 --preset gaming
+./launcher.sh --install end4 --preset all-in-one
 ./launcher.sh --install end4 --preset minimal --dry-run
 ```
 
@@ -185,20 +187,20 @@ Run `./launcher.sh --list` for the current registry and evaluation columns, or
 
 | ID | Collection | Type | Difficulty | Purpose | Ready |
 |----|------------|------|------------|---------|-------|
-| `end4` | end-4 dots-hyprland | dots | medium | aesthetic, daily | ready |
-| `hyprdots` | Hyprdots (Prasanth) | dots | medium | aesthetic, daily | ready |
-| `ml4w` | ML4W dotfiles | dots | easy | daily | ready |
-| `jakoolit` | JaKooLit Hyprland-Dots | dots | easy | daily, aesthetic | ready |
-| `hyde` | HyDE | dots | medium | aesthetic, daily | ready |
-| `elifouts` | elifouts Dotfiles | dots | medium | aesthetic, daily | ready |
-| `43pr` | 43PR dotfiles | dots | medium | daily | ready |
-| `christitus` | Chris Titus Hyprland | dots | easy | minimal, daily | partial |
-| `soldoes` | SolDoesTech Hyprland | dots | easy | minimal, daily | partial |
-| `caelestia` | Caelestia | dots | medium | aesthetic, daily | ready |
-| `archeclipse` | ArchEclipse | dots | easy | daily, aesthetic | ready |
-| `sh1zicus` | sh1zicus dots-hyprland | dots | medium | aesthetic, daily | partial |
-| `colorshell` | Colorshell | shell | medium | shell, aesthetic | partial |
-| `nwg-shell` | nwg-shell | meta | easy | daily, accessibility | ready |
+| `end4` | end-4 dots-hyprland | dots | medium | aesthetic, daily, quickshell | ready |
+| `hyprdots` | Hyprdots (Prasanth) | dots | medium | aesthetic, minimal, theming | ready |
+| `ml4w` | ML4W dotfiles | dots | easy | daily, beginner, productivity | ready |
+| `jakoolit` | JaKooLit Hyprland-Dots | dots | easy | daily, theming, beginner | ready |
+| `hyde` | HyDE | dots | medium | aesthetic, theming, media | ready |
+| `elifouts` | elifouts Dotfiles | dots | medium | aesthetic, daily, theming | ready |
+| `43pr` | 43PR dotfiles | dots | medium | daily, productivity, quickshell | ready |
+| `christitus` | Chris Titus Hyprland | dots | easy | minimal, beginner, keyboard | partial |
+| `soldoes` | SolDoesTech Hyprland | dots | easy | minimal, beginner, low-resource | partial |
+| `caelestia` | Caelestia | dots | medium | aesthetic, material-you, quickshell | ready |
+| `archeclipse` | ArchEclipse | dots | easy | daily, performance, theming | ready |
+| `sh1zicus` | sh1zicus dots-hyprland | dots | medium | aesthetic, quickshell, theming | partial |
+| `colorshell` | Colorshell | shell | medium | shell, theming, aesthetic | partial |
+| `nwg-shell` | nwg-shell | meta | easy | daily, accessibility, productivity | ready |
 
 `type` explains what an entry is:
 
@@ -319,7 +321,7 @@ command=caelestia install
 | `gpu_mode` | Suggested GPU mode for the dots |
 | `type` | `dots`, `shell`, or `meta` |
 | `difficulty` | `easy`, `medium`, or `hard` |
-| `purpose` | Comma-separated: `daily`, `gaming`, `developer`, `minimal`, `aesthetic`, `shell`, `accessibility` |
+| `purpose` | Comma-separated: `daily`, `gaming`, `developer`, `minimal`, `aesthetic`, `performance`, `productivity`, `media`, `shell`, `accessibility`, `keyboard`, `laptop`, `theming`, `low-resource`, `quickshell`, `material-you`, `beginner`, `wayland` |
 | `readiness` | `ready`, `partial`, or `manual` |
 | `notes` | Short human-readable note |
 | `installer` | Installer path inside the repo (installer mode) |

@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=medium
-purpose=aesthetic,daily
+purpose=aesthetic,daily,quickshell
 readiness=ready
 notes=Feature-rich Hyprland dots; interactive installer

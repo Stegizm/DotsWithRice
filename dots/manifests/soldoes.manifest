@@ -9,6 +9,6 @@ multilib=yes
 gpu_mode=offload
 type=dots
 difficulty=easy
-purpose=minimal,daily
+purpose=minimal,beginner,low-resource
 readiness=partial
 notes=Quick fresh-system setup; limited error handling
