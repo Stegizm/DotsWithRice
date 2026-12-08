@@ -84,11 +84,13 @@ Manjaro is out of scope (different repositories/AUR behavior).
 ## Installation
 
 ```bash
-git clone https://github.com/Stegizm/DotsWithRice.git dots-launcher
-cd dots-launcher
-chmod +x launcher.sh
+git clone https://github.com/Stegizm/DotsWithRice.git
+cd DotsWithRice
 ./launcher.sh
 ```
+
+Git preserves the executable bit, so `chmod +x` is not required after a clone.
+If you downloaded a ZIP archive instead, run `chmod +x launcher.sh` once.
 
 The first run performs preflight checks, then shows dots selection, preset
 selection, a summary, and a confirmation prompt.
@@ -365,7 +367,7 @@ Backups:
 Project tree:
 
 ```
-dots-launcher/
+DotsWithRice/
 ├── launcher.sh
 ├── lib/{common,ui,detect,pkg,backup,dots,state,gpu,power}.sh
 ├── dots/{index.conf,manifests/*.manifest}
