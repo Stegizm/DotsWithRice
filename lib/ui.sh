@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - saf bash / ANSI arayüz
 
 ui_clear() { [[ -t 1 ]] && printf '\033[H\033[2J'; }
@@ -6,12 +7,12 @@ ui_hr() { printf '%s\n' "${C_DIM}-----------------------------------------------
 
 ui_header() {
   ui_clear
-  printf '%s\n' "${C_MAG}${C_BOLD}  ____  _        __   _                            ${C_RESET}"
-  printf '%s\n' "${C_MAG}${C_BOLD} |  _ \\ \\ \\      / /  | |                           ${C_RESET}"
-  printf '%s\n' "${C_MAG}${C_BOLD} | | | | \\ \\ /\\ / /   | |     __ _ _   _ _ __  ___  ${C_RESET}"
-  printf '%s\n' "${C_MAG}${C_BOLD} | |_| |  \\ V  V /    | |    / _\` | | | | '_ \\/ __| ${C_RESET}"
-  printf '%s\n' "${C_MAG}${C_BOLD} |____/    \\_/\\_/     |_|    \\__,_|\\__,_|_| |_\\___| ${C_RESET}"
-  printf '%s\n' "${C_DIM}  Hyprland dots kurucu + hibrit GPU yardımcısı  v$APP_VERSION${C_RESET}"
+  printf '%s\n' "${C_MAG}${C_BOLD}"
+  printf '%s\n' "  ╔╦╗╦ ╦╦═╗   ╦  ╔═╗╦ ╦╔╗╔╔═╗╦ ╦╔═╗╦═╗"
+  printf '%s\n' "   ║║║║║╠╦╝   ║  ╠═╣║ ║║║║║  ╠═╣║╣ ╠╦╝"
+  printf '%s\n' "  ═╩╝╚╩╝╩╚═   ╩═╝╩ ╩╚═╝╝╚╝╚═╝╩ ╩╚═╝╩╚═${C_RESET}"
+  printf '%s\n' "${C_DIM}  Hyprland dots kurucusu + hibrit GPU yardımcısı${C_RESET}"
+  printf '%s\n' "${C_DIM}  Arch • CachyOS • EndeavourOS    |    v$APP_VERSION${C_RESET}"
   printf '\n'
 }
 
@@ -46,14 +47,17 @@ ui_menu() {
   while true; do
     printf '\033[H\033[2J'
     ui_title "$title"
+    ui_hr
+    printf '\n'
     for ((i=0; i<n; i++)); do
       if (( i == sel )); then
-        printf '  %s> %s%s\n' "$C_CYAN" "${opts[i]}" "$C_RESET"
+        printf '  %s▶%s %s%d)%s %s%s%s\n' \
+          "$C_CYAN" "$C_RESET" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "${opts[i]}" "$C_RESET"
       else
-        printf '    %s\n' "${opts[i]}"
+        printf '    %s%d)%s %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${opts[i]}"
       fi
     done
-    printf '\n%s  ok tuslari veya j/k, Enter: sec, q: iptal%s\n' "$C_DIM" "$C_RESET"
+    printf '\n%s  ↑/↓ veya j/k • Enter: seç • 1-9: hızlı seçim • q: iptal%s\n' "$C_DIM" "$C_RESET"
     IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
     case $key in
       $'\e')

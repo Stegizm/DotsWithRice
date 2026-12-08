@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - hibrit GPU yönetimi (Intel/AMD iGPU + NVIDIA dGPU)
 
 GPU_ENV_FILE=""   # gpu_init içinde doldurulur

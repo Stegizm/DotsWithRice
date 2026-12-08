@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - güç profili yönetimi (power-profiles-daemon)
 
 power_balanced() {

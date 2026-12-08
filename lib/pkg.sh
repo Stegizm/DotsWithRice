@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - pacman / AUR sarmalayıcı
 
 pkg_installed() { pacman -Qq "$1" >/dev/null 2>&1; }

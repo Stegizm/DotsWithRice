@@ -9,7 +9,7 @@ Masaüstü ortamı olmayan **Arch / Arch tabanlı** sistemlerde çalışır.
 ![durum](https://img.shields.io/badge/durum-alpha-orange)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![dil](https://img.shields.io/badge/bash-5.x-4EAA25)
-![lisans](https://img.shields.io/badge/lisans-belirlenecek-lightgrey)
+![lisans](https://img.shields.io/badge/lisans-GPLv3-blue)
 
 </div>
 
@@ -359,4 +359,8 @@ Tanılama:
 
 ## Lisans
 
-Lisans henüz belirlenmedi. Bu depo, lisans eklenene kadar tüm hakları saklı tutar.
+Bu proje **GNU General Public License v3.0** (GPL-3.0-or-later) altında lisanslanmıştır.
+
+Copyright (C) 2026 Stegizm
+
+Tam lisans metni için: [LICENSE](LICENSE)

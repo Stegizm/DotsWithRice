@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - giriş noktası
 # Kullanım için: ./launcher.sh --help
 
@@ -322,28 +323,47 @@ self_test() {
 }
 
 main_menu() {
+  local active active_name gpu_line mode_line ppd_txt install_label
   while true; do
     ui_header
-    local active; active=$(state_active)
-    if [[ -n $active ]]; then
-      printf '  Aktif dots : %s (%s)\n' "$(state_active_name)" "$active"
-    else
-      printf '  Aktif dots : yok\n'
-    fi
-    printf '  Dağıtım    : %s\n' "$DISTRO_NAME"
+    detect_gpus
+    detect_power_daemon
+    active=$(state_active)
+    active_name=$(state_active_name)
+    mode_line=$(state_get gpu_mode "${GPU_MODE:-offload}")
+    ppd_txt="kapalı"
+    (( ${PPD_ACTIVE:-0} )) && ppd_txt="etkin"
+
     if [[ -n ${DGPU_PCI:-} ]]; then
-      printf '  GPU        : iGPU %s + dGPU %s\n' "${IGPU_CARD:-?}" "$DGPU_PCI"
+      gpu_line="iGPU ${IGPU_CARD:-?} + dGPU ${DGPU_PCI} (${NVIDIA_VERSION:-yok})"
     else
-      printf '  GPU        : %s\n' "${IGPU_CARD:-yok}"
+      gpu_line="iGPU ${IGPU_CARD:-yok}"
     fi
+
+    printf '  %sDURUM%s\n' "$C_CYAN$C_BOLD" "$C_RESET"
+    printf '   %s•%s Dots     : %s\n' "$C_GREEN" "$C_RESET" \
+      "${active_name:-yok}${active:+ ($active)}"
+    printf '   %s•%s GPU      : %s\n' "$C_GREEN" "$C_RESET" "$gpu_line"
+    printf '   %s•%s GPU modu : %s\n' "$C_GREEN" "$C_RESET" "$mode_line"
+    printf '   %s•%s Dağıtım  : %s\n' "$C_GREEN" "$C_RESET" "$DISTRO_NAME"
+    printf '   %s•%s PPD      : %s\n' "$C_GREEN" "$C_RESET" "$ppd_txt"
+    printf '\n'
+    printf '  %sNE YAPAR?%s\n' "$C_CYAN$C_BOLD" "$C_RESET"
+    printf '   %s•%s Hyprland dots kurar / değiştirir / kaldırır (kullanıcı dosyalarını korur)\n' "$C_DIM" "$C_RESET"
+    printf '   %s•%s NVIDIA güç yönetimini ayarlar (RTD3, Dynamic Boost, suspend)\n' "$C_DIM" "$C_RESET"
+    printf "   %s•%s Oyunları gerektiğinde dGPU'ya yönlendirir (prime offload)\n" "$C_DIM" "$C_RESET"
+    printf '   %s•%s Her adımda yedek alır; --rollback ile geri döner\n' "$C_DIM" "$C_RESET"
     ui_hr
-    ui_menu "Ana menü" \
-      "Dots kur" \
-      "Dots değiştir (yeni dots'a geç)" \
-      "Dots kaldır" \
-      "GPU / güç ayarları" \
-      "Durum ve tanılama" \
-      "Ayarlar" \
+
+    install_label="Dots kur"
+    [[ -n $active ]] && install_label="Yeni dots kur (mevcut üstüne)"
+    ui_menu "Ana menü — ne yapmak istersin?" \
+      "$install_label" \
+      "Dots değiştir — eskiyi kaldır, yenisini kur" \
+      "Dots kaldır — kurulu dots'u temizle" \
+      "GPU / güç ayarları — offload, tam mod, tanılama" \
+      "Durum ve tanılama — sistem özeti ve gpu-doctor" \
+      "Ayarlar — varsayılan davranışlar" \
       "Çıkış" || return 0
     case $MENU_RESULT in
       0) do_install_fresh ;;

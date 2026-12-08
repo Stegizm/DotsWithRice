@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - bir komutu NVIDIA dGPU'ya offload ederek çalıştırır.
 # Kullanım: game-run <komut> [arg...]
 # Steam başlatma seçeneği: game-run %command%

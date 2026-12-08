@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - common helpers (logging, sudo, dry-run, settings)
 
 : "${APP_NAME:=DWR Launcher}"
