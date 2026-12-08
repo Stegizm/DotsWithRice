@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - GPU tanılama
+# DWR Launcher - GPU diagnostics
 if command -v dwr >/dev/null 2>&1; then
   exec dwr --gpu-doctor
 fi
-echo "dwr komutu bulunamadı. Önce: ./launcher.sh --install-tools" >&2
+echo "The 'dwr' command was not found. Run: ./launcher.sh --install-tools" >&2
 exit 1

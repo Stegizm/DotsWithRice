@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - sistem tespiti
+# DWR Launcher - system detection
 
 detect_distro() {
   DISTRO_ID=""; DISTRO_NAME=""; DISTRO_LIKE=""
@@ -104,7 +104,7 @@ detect_display_manager() {
   for d in sddm gdm ly lightdm greetd; do
     if pacman -Qq "$d" >/dev/null 2>&1; then DM=$d; break; fi
   done
-  # etkin olanı tercih et
+  # Prefer the enabled one.
   if have systemctl; then
     for d in sddm gdm ly lightdm greetd; do
       if systemctl is-enabled --quiet "$d.service" 2>/dev/null; then DM=$d; break; fi
@@ -125,22 +125,22 @@ detect_all() {
 }
 
 preflight() {
-  [[ ${EUID:-$(id -u)} -eq 0 ]] && die "Root olarak çalıştırma. Normal kullanıcı olarak başlat."
+  [[ ${EUID:-$(id -u)} -eq 0 ]] && die "Do not run as root. Start as your normal user."
   detect_all
-  (( IS_ARCH )) || die "Desteklenmeyen dağıtım: $DISTRO_NAME (Arch veya ID_LIKE=arch gerekli)."
-  have pacman || die "pacman bulunamadı."
-  [[ ${ARCH:-} == x86_64 ]] || warn "x86_64 dışı mimari test edilmedi ($ARCH)."
+  (( IS_ARCH )) || die "Unsupported distribution: $DISTRO_NAME (Arch or ID_LIKE=arch required)."
+  have pacman || die "pacman not found."
+  [[ ${ARCH:-} == x86_64 ]] || warn "Non-x86_64 architecture is untested ($ARCH)."
   mkdir -p "$STATE_DIR" "$CONFIG_DIR" "$DATA_DIR"
   log_init
   log "distro=$DISTRO_NAME id=$DISTRO_ID kernel=$(uname -r) arch=$ARCH"
   if have curl; then
     curl -fsS --max-time 6 https://archlinux.org >/dev/null 2>&1 \
-      || warn "İnternet erişimi doğrulanamadı (devam ediliyor)."
+      || warn "Could not verify internet access (continuing)."
   fi
   local avail_kb
   avail_kb=$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2{print $4}')
   if [[ -n ${avail_kb:-} ]] && (( avail_kb < 2*1024*1024 )); then
-    warn "Boş disk alanı 2GB'tan az ($((avail_kb/1024)) MB)."
+    warn "Less than 2GB of free disk space ($((avail_kb/1024)) MB)."
   fi
   if [[ -n ${NVIDIA_VERSION:-} ]]; then log "nvidia driver=$NVIDIA_VERSION type=$NVIDIA_DRIVER"; fi
   if [[ -n ${DGPU_PCI:-} ]]; then log "igpu=$IGPU_CARD($IGPU_VENDOR) dgpu=$DGPU_PCI($DGPU_CARD)"; fi

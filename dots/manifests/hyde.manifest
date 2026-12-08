@@ -1,6 +1,6 @@
 id=hyde
 name=HyDE
-description=HyDE Project Hyprland ortamı (kendi installer'ı ile)
+description=HyDE Project Hyprland environment (via its own installer)
 repo=https://github.com/HyDE-Project/HyDE
 branch=
 install_mode=installer

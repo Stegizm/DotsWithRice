@@ -1,6 +1,6 @@
 id=end4
 name=end-4 dots-hyprland
-description=end-4'in Hyprland dots'u (kendi installer'ı ile)
+description=end-4's Hyprland dots (via its own installer)
 repo=https://github.com/end-4/dots-hyprland
 branch=
 install_mode=installer

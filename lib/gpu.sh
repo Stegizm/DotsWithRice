@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - hibrit GPU yönetimi (Intel/AMD iGPU + NVIDIA dGPU)
+# DWR Launcher - hybrid GPU management (Intel/AMD iGPU + NVIDIA dGPU)
 
-GPU_ENV_FILE=""   # gpu_init içinde doldurulur
+GPU_ENV_FILE=""   # set by gpu_init
 
 gpu_init() {
   GPU_ENV_FILE="$HOME/.config/environment.d/90-$APP_ID-gpu.conf"
@@ -25,17 +25,17 @@ _find_igpu_icd() {
 gpu_install_driver() {
   [[ ${DGPU_VENDOR:-} == 0x10de ]] || return 0
   if pkg_installed nvidia-utils; then
-    ok "NVIDIA sürücüsü zaten kurulu (nvidia-utils)."
+    ok "NVIDIA driver already installed (nvidia-utils)."
   else
-    info "NVIDIA açık kaynak sürücüsü kuruluyor..."
+    info "Installing the NVIDIA open kernel driver..."
     pkg_install_official nvidia-open-dkms nvidia-utils nvidia-settings nvidia-prime \
       libva-nvidia-driver libva-utils vulkan-icd-loader \
-      || warn "NVIDIA sürücü paketlerinin bir kısmı kurulamadı."
+      || warn "Some NVIDIA driver packages could not be installed."
   fi
   if ! pkg_installed lib32-nvidia-utils; then
-    if confirm "32-bit NVIDIA paketleri (Steam/Wine) kurulsun mu?" y; then
+    if confirm "Install 32-bit NVIDIA packages (Steam/Wine)?" y; then
       ensure_multilib && pkg_install_official lib32-nvidia-utils lib32-opencl-nvidia lib32-vulkan-icd-loader \
-        || warn "32-bit NVIDIA paketleri kurulamadı."
+        || warn "32-bit NVIDIA packages could not be installed."
     fi
   fi
 }
@@ -58,7 +58,7 @@ gpu_write_modprobe() {
   local pm=0x02 name
   name=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
   if [[ $name =~ (RTX[[:space:]]*(30|40|50)|Ada|A[0-9]{2,4}|L4|L40|H100) ]]; then
-    pm=0x03   # Ampere+ laptop: fine-grained (varsayılan)
+    pm=0x03   # Ampere+ laptops: fine-grained (default)
   fi
   local content
   content="# Managed by DWR Launcher - NVIDIA power management
@@ -70,7 +70,7 @@ options nvidia NVreg_PreserveVideoMemoryAllocations=1"
 gpu_enable_services() {
   (( ${NVIDIA_PRESENT:-0} )) || return 0
   as_root systemctl enable nvidia-powerd.service 2>/dev/null || true
-  # UVM persistence RTD3'ü kapatır; etkinse kapat.
+  # UVM persistence disables RTD3; keep it off.
   as_root systemctl disable --now nvidia-persistenced.service 2>/dev/null || true
   local svc
   for svc in nvidia-suspend nvidia-resume nvidia-hibernate; do
@@ -87,14 +87,14 @@ gpu_write_env_offload() {
   if [[ ${IGPU_VENDOR:-} == 0x8086 ]]; then libva=iHD; else libva=radeonsi; fi
   icd=$(_find_igpu_icd)
   egl=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-  content="# Managed by DWR Launcher - desktop renders on iGPU
+  content="# Managed by DWR Launcher - desktop renders on the iGPU
 AQ_DRM_DEVICES=/dev/dri/${IGPU_CARD}
 LIBVA_DRIVER_NAME=$libva"
   [[ -e $egl ]] && content+=$'\n'"__EGL_VENDOR_LIBRARY_FILENAMES=$egl"
   [[ -n $icd ]] && content+=$'\n'"VK_DRIVER_FILES=$icd"
   write_managed_file "$GPU_ENV_FILE" "$content"
   state_set gpu_mode offload
-  ok "Ortam iGPU'ya ayarlandı (offload). Oyunlar için: game-run."
+  ok "Environment set to the iGPU (offload). Launch games with: game-run."
 }
 
 gpu_write_env_nvidia() {
@@ -106,7 +106,7 @@ LIBVA_DRIVER_NAME=nvidia
 __GLX_VENDOR_LIBRARY_NAME=nvidia"
   write_managed_file "$GPU_ENV_FILE" "$content"
   state_set gpu_mode nvidia
-  ok "Ortam NVIDIA GPU'ya ayarlandı (tam mod)."
+  ok "Environment set to the NVIDIA GPU (full mode)."
 }
 
 gpu_apply_managed() {
@@ -114,11 +114,11 @@ gpu_apply_managed() {
   detect_gpus
   detect_nvidia
   if [[ -z ${DGPU_CARD:-} ]]; then
-    warn "NVIDIA dGPU tespit edilemedi; GPU katmanı atlandı."
+    warn "No NVIDIA dGPU detected; skipping the GPU layer."
     return 0
   fi
   if [[ -z ${IGPU_CARD:-} ]]; then
-    warn "iGPU tespit edilemedi; offload modu güvenilir olmayabilir."
+    warn "No iGPU detected; offload mode may not be reliable."
   fi
 
   gpu_install_driver
@@ -134,28 +134,28 @@ gpu_apply_managed() {
   esac
 
   power_setup
-  info "GPU modu: $mode | iGPU: ${IGPU_CARD:-?} | dGPU: ${DGPU_PCI:-?}"
-  info "Değişikliklerin etkinleşmesi için yeniden başlatma önerilir."
+  info "GPU mode: $mode | iGPU: ${IGPU_CARD:-?} | dGPU: ${DGPU_PCI:-?}"
+  info "A reboot is recommended for the changes to take effect."
 }
 
 gpu_switch_mode() {
   local mode=$1
   case $mode in
     integrated|hybrid|nvidia) ;;
-    *) die "Geçersiz GPU modu: $mode (integrated|hybrid|nvidia)" ;;
+    *) die "Invalid GPU mode: $mode (integrated|hybrid|nvidia)" ;;
   esac
   gpu_init
   detect_gpus
   gpu_install_driver
-  pkg_install_aur envycontrol || die "envycontrol kurulamadı."
-  info "envycontrol ile mod değiştiriliyor: $mode"
-  as_root envycontrol -s "$mode" || die "envycontrol başarısız."
+  pkg_install_aur envycontrol || die "Could not install envycontrol."
+  info "Switching mode with envycontrol: $mode"
+  as_root envycontrol -s "$mode" || die "envycontrol failed."
   case $mode in
     nvidia) gpu_write_env_nvidia ;;
     *)      gpu_write_env_offload ;;
   esac
   state_set gpu_mode "$mode"
-  warn "GPU modu '$mode' olarak ayarlandı. Yeniden başlatma gerekir."
+  warn "GPU mode set to '$mode'. A reboot is required."
 }
 
 gpu_status() {
@@ -163,15 +163,15 @@ gpu_status() {
   detect_gpus
   detect_nvidia
   ui_header
-  ui_title "GPU durumu"
-  printf '  Dağıtım       : %s\n' "$DISTRO_NAME"
-  printf '  iGPU          : %s (%s) -> /dev/dri/%s\n' "${IGPU_CARD:-yok}" "${IGPU_VENDOR:-?}" "${IGPU_CARD:-?}"
-  printf '  dGPU          : %s (%s) -> /dev/dri/%s\n' "${DGPU_PCI:-yok}" "${DGPU_CARD:-?}" "${DGPU_CARD:-?}"
-  printf '  NVIDIA sürücü : %s (%s)\n' "${NVIDIA_VERSION:-yok}" "${NVIDIA_DRIVER:-none}"
-  printf '  Kayıtlı mod   : %s\n' "$(state_get gpu_mode "${GPU_MODE:-offload}")"
-  printf '  Env dosyası   : %s\n' "$GPU_ENV_FILE"
+  ui_title "GPU status"
+  printf '  Distro        : %s\n' "$DISTRO_NAME"
+  printf '  iGPU          : %s (%s) -> /dev/dri/%s\n' "${IGPU_CARD:-none}" "${IGPU_VENDOR:-?}" "${IGPU_CARD:-?}"
+  printf '  dGPU          : %s (%s) -> /dev/dri/%s\n' "${DGPU_PCI:-none}" "${DGPU_CARD:-?}" "${DGPU_CARD:-?}"
+  printf '  NVIDIA driver : %s (%s)\n' "${NVIDIA_VERSION:-none}" "${NVIDIA_DRIVER:-none}"
+  printf '  Stored mode   : %s\n' "$(state_get gpu_mode "${GPU_MODE:-offload}")"
+  printf '  Env file      : %s\n' "$GPU_ENV_FILE"
   if [[ -n ${DGPU_PCI:-} && -r /sys/bus/pci/devices/$DGPU_PCI/power/runtime_status ]]; then
-    printf '  RTD3 durumu   : %s\n' "$(cat "/sys/bus/pci/devices/$DGPU_PCI/power/runtime_status")"
+    printf '  RTD3 status   : %s\n' "$(cat "/sys/bus/pci/devices/$DGPU_PCI/power/runtime_status")"
   fi
   if [[ -n ${DGPU_PCI:-} && -r /proc/driver/nvidia/gpus/$DGPU_PCI/power ]]; then
     grep -E 'Runtime D3 status|Video Memory' "/proc/driver/nvidia/gpus/$DGPU_PCI/power" | sed 's/^/  /'
@@ -184,10 +184,10 @@ gpu_doctor() {
   detect_nvidia
   local problems=0
   ui_header
-  ui_title "GPU tanılama (gpu-doctor)"
+  ui_title "GPU diagnostics (gpu-doctor)"
 
   if [[ -z ${DGPU_CARD:-} ]]; then
-    warn "NVIDIA dGPU bulunamadı."
+    warn "No NVIDIA dGPU found."
     problems=$((problems+1))
   else
     ok "dGPU: $DGPU_PCI"
@@ -197,12 +197,12 @@ gpu_doctor() {
     local rs; rs=$(cat "/sys/bus/pci/devices/$DGPU_PCI/power/runtime_status")
     printf '  runtime_status: %s\n' "$rs"
     if [[ $rs == suspended ]]; then
-      ok "dGPU uyku durumunda (RTD3 çalışıyor)."
+      ok "dGPU is suspended (RTD3 working)."
     else
-      warn "dGPU şu an aktif ($rs). Boşta değilse bir süreç onu uyanık tutuyor olabilir."
+      warn "dGPU is currently active ($rs). A process may be keeping it awake."
     fi
   else
-    warn "/sys .../power/runtime_status okunamadı."
+    warn "Could not read /sys .../power/runtime_status."
     problems=$((problems+1))
   fi
 
@@ -210,18 +210,18 @@ gpu_doctor() {
     grep -E 'Runtime D3 status' "/proc/driver/nvidia/gpus/$DGPU_PCI/power" | sed 's/^/  /'
   fi
 
-  if pkg_installed nvidia-utils; then ok "nvidia-utils kurulu."; else warn "nvidia-utils yok."; problems=$((problems+1)); fi
-  if have prime-run; then ok "prime-run mevcut."; else warn "prime-run yok (nvidia-prime)."; problems=$((problems+1)); fi
-  if [[ -f $GPU_ENV_FILE ]]; then ok "GPU env dosyası mevcut: $GPU_ENV_FILE"; else warn "GPU env dosyası yok."; problems=$((problems+1)); fi
-  if systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then ok "power-profiles-daemon etkin."; else warn "PPD etkin değil."; fi
-  if systemctl is-active --quiet tlp 2>/dev/null; then warn "TLP etkin (PPD ile çakışabilir)."; fi
+  if pkg_installed nvidia-utils; then ok "nvidia-utils installed."; else warn "nvidia-utils missing."; problems=$((problems+1)); fi
+  if have prime-run; then ok "prime-run available."; else warn "prime-run missing (nvidia-prime)."; problems=$((problems+1)); fi
+  if [[ -f $GPU_ENV_FILE ]]; then ok "GPU env file present: $GPU_ENV_FILE"; else warn "GPU env file missing."; problems=$((problems+1)); fi
+  if systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then ok "power-profiles-daemon active."; else warn "PPD is not active."; fi
+  if systemctl is-active --quiet tlp 2>/dev/null; then warn "TLP is active (may conflict with PPD)."; fi
 
   ui_hr
   if (( problems )); then
-    warn "Tanılama $problems sorun bildirdi. Log: $LOG_FILE"
+    warn "Diagnostics reported $problems problem(s). Log: $LOG_FILE"
   else
-    ok "Belirgin bir sorun yok."
+    ok "No obvious problems detected."
   fi
-  printf '%s\n' "Notlar: 'nvidia-smi' GPU'yu uyandırır; boşta güç ölçümü için kullanma."
-  printf '%s\n' "Oyun: game-run %command%  |  Steam: game-run %%command%%"
+  printf '%s\n' "Note: 'nvidia-smi' wakes the GPU; avoid it for idle power measurements."
+  printf '%s\n' "Games: game-run %command%  |  Steam: game-run %%command%%"
 }

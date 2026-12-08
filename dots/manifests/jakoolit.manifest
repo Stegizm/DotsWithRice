@@ -1,6 +1,6 @@
 id=jakoolit
 name=JaKooLit Hyprland-Dots
-description=JaKooLit'in Hyprland dotfiles'ı (kendi installer'ı ile)
+description=JaKooLit's Hyprland dotfiles (via its own installer)
 repo=https://github.com/JaKooLit/Hyprland-Dots
 branch=
 install_mode=installer

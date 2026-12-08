@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - saf bash / ANSI arayüz
+# DWR Launcher - pure bash / ANSI interface
 
 ui_clear() { [[ -t 1 ]] && printf '\033[H\033[2J'; }
 ui_hr() { printf '%s\n' "${C_DIM}------------------------------------------------------------${C_RESET}"; }
@@ -11,7 +11,7 @@ ui_header() {
   printf '%s\n' "  ╔╦╗╦ ╦╦═╗   ╦  ╔═╗╦ ╦╔╗╔╔═╗╦ ╦╔═╗╦═╗"
   printf '%s\n' "   ║║║║║╠╦╝   ║  ╠═╣║ ║║║║║  ╠═╣║╣ ╠╦╝"
   printf '%s\n' "  ═╩╝╚╩╝╩╚═   ╩═╝╩ ╩╚═╝╝╚╝╚═╝╩ ╩╚═╝╩╚═${C_RESET}"
-  printf '%s\n' "${C_DIM}  Hyprland dots kurucusu + hibrit GPU yardımcısı${C_RESET}"
+  printf '%s\n' "${C_DIM}  Hyprland dots installer + hybrid GPU helper${C_RESET}"
   printf '%s\n' "${C_DIM}  Arch • CachyOS • EndeavourOS    |    v$APP_VERSION${C_RESET}"
   printf '\n'
 }
@@ -23,7 +23,7 @@ ui_warn()   { warn "$*"; }
 ui_ok()     { ok "$*"; }
 ui_err()    { err "$*"; }
 
-# ui_menu <başlık> <seçenek...>  -> MENU_RESULT index
+# ui_menu <title> <option...> -> MENU_RESULT index
 ui_menu() {
   local title=$1; shift
   local -a opts=("$@")
@@ -34,12 +34,12 @@ ui_menu() {
     ui_title "$title"
     for ((i=0; i<n; i++)); do printf '  %d) %s\n' "$((i+1))" "${opts[i]}"; done
     while true; do
-      printf 'Seçim [1-%d]: ' "$n" >&2
+      printf 'Select [1-%d]: ' "$n" >&2
       read -r choice || return 1
       if [[ $choice =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= n )); then
         MENU_RESULT=$((choice-1)); return 0
       fi
-      warn "Geçersiz seçim."
+      warn "Invalid selection."
     done
   fi
 
@@ -57,7 +57,7 @@ ui_menu() {
         printf '    %s%d)%s %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${opts[i]}"
       fi
     done
-    printf '\n%s  ↑/↓ veya j/k • Enter: seç • 1-9: hızlı seçim • q: iptal%s\n' "$C_DIM" "$C_RESET"
+    printf '\n%s  ↑/↓ or j/k • Enter: select • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
     IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
     case $key in
       $'\e')
@@ -90,7 +90,7 @@ ui_menu() {
 
 ui_pause() {
   [[ -t 0 ]] || return 0
-  printf '\n%sDevam etmek için Enter...%s' "$C_DIM" "$C_RESET"
+  printf '\n%sPress Enter to continue...%s' "$C_DIM" "$C_RESET"
   read -r _ || true
 }
 

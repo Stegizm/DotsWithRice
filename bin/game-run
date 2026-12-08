@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - bir komutu NVIDIA dGPU'ya offload ederek çalıştırır.
-# Kullanım: game-run <komut> [arg...]
-# Steam başlatma seçeneği: game-run %command%
+# DWR Launcher - run a command on the NVIDIA dGPU via PRIME render offload.
+# Usage: game-run <command> [arg...]
+# Steam launch option: game-run %command%
 
 if (($# == 0)); then
-  echo "Kullanım: game-run <komut> [arg...]" >&2
+  echo "Usage: game-run <command> [arg...]" >&2
   echo "Steam: game-run %command%" >&2
   exit 1
 fi
@@ -26,7 +26,7 @@ trap restore_profile EXIT INT TERM
 export __NV_PRIME_RENDER_OFFLOAD=1
 export __GLX_VENDOR_LIBRARY_NAME=nvidia
 export __VK_LAYER_NV_optimus=NVIDIA_only
-# DXVK/Vulkan'un doğru cihazı seçmesi için (opsiyonel, sorun çıkarsa kaldır):
+# Optional: make DXVK/Vulkan pick the NVIDIA device explicitly.
 # export DXVK_FILTER_DEVICE_NAME="NVIDIA"
 
 "$@"

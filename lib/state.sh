@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - durum ve sahiplik (ownership) takibi
+# DWR Launcher - state and ownership tracking
 
 state_init() {
   mkdir -p "$STATE_DIR" "$LOG_DIR" "$BACKUP_ROOT"

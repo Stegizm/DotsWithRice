@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - duman testleri (sistemi değiştirmez)
+# DWR Launcher - smoke tests (do not modify the system)
 set -uo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -16,7 +16,7 @@ while IFS= read -r -d '' f; do
   if bash -n "$f"; then pass "${f#"$ROOT"/}"; else bad "${f#"$ROOT"/}"; fi
 done < <(find "$ROOT" -type f \( -name '*.sh' -o -path "$ROOT/bin/*" \) -print0)
 
-printf '\n== self-test (izole XDG/HOME) ==\n'
+printf '\n== self-test (isolated XDG/HOME) ==\n'
 if HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
    XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --self-test; then
   pass "self-test"
@@ -52,7 +52,7 @@ printf '\n== dots registry ==\n'
 ) && pass "registry" || bad "registry"
 
 if (( fail )); then
-  printf '\n%d test başarısız.\n' "$fail"
+  printf '\n%d test(s) failed.\n' "$fail"
   exit 1
 fi
-printf '\nTüm duman testleri geçti.\n'
+printf '\nAll smoke tests passed.\n'

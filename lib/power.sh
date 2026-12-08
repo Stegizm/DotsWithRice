@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - güç profili yönetimi (power-profiles-daemon)
+# DWR Launcher - power profile management (power-profiles-daemon)
 
 power_balanced() {
   (( DRY_RUN )) && { printf '%s\n' "${C_DIM}[dry-run] powerprofilesctl set balanced${C_RESET}"; return 0; }
   if have powerprofilesctl; then
-    powerprofilesctl set balanced 2>/dev/null && info "Güç profili: balanced"
+    powerprofilesctl set balanced 2>/dev/null && info "Power profile: balanced"
   fi
 }
 
@@ -13,13 +13,13 @@ power_set_profile() {
   local p=${1:-balanced}
   (( DRY_RUN )) && { printf '%s\n' "${C_DIM}[dry-run] powerprofilesctl set $p${C_RESET}"; return 0; }
   if ! have powerprofilesctl; then
-    warn "powerprofilesctl yok (PPD kurulu değil?)."
+    warn "powerprofilesctl not found (is PPD installed?)."
     return 1
   fi
   if powerprofilesctl set "$p" 2>/dev/null; then
-    ok "Güç profili: $p"
+    ok "Power profile: $p"
   else
-    warn "Güç profili ayarlanamadı: $p"
+    warn "Could not set power profile: $p"
     return 1
   fi
 }
@@ -28,28 +28,28 @@ power_setup() {
   detect_power_daemon
   case ${POWER_DAEMON:-ppd} in
     none)
-      info "Güç yönetimi daemonu yönetilmeyecek."
+      info "Power daemon management skipped."
       return 0
       ;;
   esac
 
   if (( PPD_ACTIVE )); then
-    ok "power-profiles-daemon zaten etkin."
+    ok "power-profiles-daemon is already active."
     power_balanced
     return 0
   fi
 
   if (( TLP_ACTIVE || AUTOCPUFREQ_ACTIVE )); then
-    warn "TLP/auto-cpufreq etkin; power-profiles-daemon ile çakışır."
-    if ! confirm "TLP/auto-cpufreq devre dışı bırakılıp PPD kurulsun mu?" y; then
-      warn "PPD kurulmadı; mevcut güç yönetimi korunuyor."
+    warn "TLP/auto-cpufreq is active; it conflicts with power-profiles-daemon."
+    if ! confirm "Disable TLP/auto-cpufreq and install PPD?" y; then
+      warn "PPD not installed; keeping the current power management."
       return 0
     fi
     as_root systemctl disable --now tlp.service 2>/dev/null || true
     as_root systemctl disable --now auto-cpufreq.service 2>/dev/null || true
   fi
 
-  _install_list_official power-profiles-daemon || { warn "PPD kurulamadı."; return 0; }
+  _install_list_official power-profiles-daemon || { warn "Could not install PPD."; return 0; }
   as_root systemctl enable --now power-profiles-daemon.service 2>/dev/null || true
   power_balanced
 }
@@ -57,14 +57,14 @@ power_setup() {
 power_status() {
   detect_power_daemon
   ui_header
-  ui_title "Güç yönetimi durumu"
-  printf '  PPD kurulu/etkin : %s / %s\n' "$PPD_INSTALLED" "$PPD_ACTIVE"
-  printf '  TLP etkin        : %s\n' "$TLP_ACTIVE"
-  printf '  auto-cpufreq     : %s\n' "$AUTOCPUFREQ_ACTIVE"
+  ui_title "Power management status"
+  printf '  PPD installed/active : %s / %s\n' "$PPD_INSTALLED" "$PPD_ACTIVE"
+  printf '  TLP active           : %s\n' "$TLP_ACTIVE"
+  printf '  auto-cpufreq active  : %s\n' "$AUTOCPUFREQ_ACTIVE"
   if have powerprofilesctl; then
-    printf '  Aktif profil     : %s\n' "$(powerprofilesctl get 2>/dev/null || echo '-')"
+    printf '  Current profile      : %s\n' "$(powerprofilesctl get 2>/dev/null || echo '-')"
   fi
   if (( PPD_ACTIVE && (TLP_ACTIVE || AUTOCPUFREQ_ACTIVE) )); then
-    warn "Çakışan güç daemonları var. Aynı anda yalnızca biri çalışmalı."
+    warn "Conflicting power daemons detected. Only one should run at a time."
   fi
 }

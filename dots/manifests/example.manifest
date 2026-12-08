@@ -1,6 +1,6 @@
 id=example
-name=Örnek manifest (demo)
-description=Launcher'ı test etmek için zararsız örnek; paket kurmaz, ~/.config/dwr-demo/example.conf bırakır.
+name=Example manifest (demo)
+description=Harmless example for testing the launcher; installs no packages and writes ~/.config/dwr-demo/example.conf.
 repo=assets
 branch=
 install_mode=manifest

@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - dots registry, manifest, kur/değiştir/kaldır
+# DWR Launcher - dots registry, manifests, install/switch/uninstall
 
 # --- Registry --------------------------------------------------------------
 dots_load_registry() {
   REG_ID=(); REG_NAME=(); REG_MANIFEST=()
   local file line id name man
   file="$ROOT_DIR/dots/index.conf"
-  [[ -r "$file" ]] || die "Registry bulunamadı: $file"
+  [[ -r "$file" ]] || die "Registry not found: $file"
   while IFS='|' read -r id name man || [[ -n $id ]]; do
     id=${id%$'\r'}
     [[ -z $id || $id == \#* ]] && continue
@@ -40,7 +40,7 @@ manifest_parse() {
   local LC_ALL=C
   local file=$1 line k v
   declare -gA M=()
-  [[ -r "$file" ]] || die "Manifest okunamadı: $file"
+  [[ -r "$file" ]] || die "Could not read manifest: $file"
   while IFS= read -r line || [[ -n $line ]]; do
     line=${line%$'\r'}
     [[ $line =~ ^[[:space:]]*# ]] && continue
@@ -57,30 +57,110 @@ manifest_parse() {
 manifest_preview() {
   local id=$1
   ui_header
-  ui_title "Kurulum önizlemesi"
-  printf '  Kimlik    : %s\n' "$id"
-  printf '  Ad        : %s\n' "${M[name]:-$id}"
-  printf '  Açıklama  : %s\n' "${M[description]:-}"
-  printf '  Repo      : %s (%s)\n' "${M[repo]:-yok}" "${M[branch]:-varsayılan}"
-  printf '  Mod       : %s\n' "${M[install_mode]:-manifest}"
-  printf '  Paketler  : %s\n' "${M[packages]:-yok}"
-  printf '  AUR       : %s\n' "${M[aur]:-yok}"
-  printf '  Kopyala   : %s\n' "${M[copy]:-yok}"
-  printf '  Post-hook : %s\n' "${M[post]:-yok}"
-  printf '  GPU modu  : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
+  ui_title "Installation preview"
+  printf '  ID          : %s\n' "$id"
+  printf '  Name        : %s\n' "${M[name]:-$id}"
+  printf '  Description : %s\n' "${M[description]:-}"
+  printf '  Repo        : %s (%s)\n' "${M[repo]:-none}" "${M[branch]:-default}"
+  printf '  Mode        : %s\n' "${M[install_mode]:-manifest}"
+  printf '  Packages    : %s\n' "${M[packages]:-none}"
+  printf '  AUR         : %s\n' "${M[aur]:-none}"
+  printf '  Copy        : %s\n' "${M[copy]:-none}"
+  printf '  Post-hook   : %s\n' "${M[post]:-none}"
+  printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   ui_hr
   if [[ ${M[install_mode]:-manifest} == installer ]]; then
-    warn "Bu dots kendi kurulum script'ini çalıştıracak (üçüncü taraf kod)."
+    warn "This dots repo will run its own installer script (third-party code)."
   fi
 }
 
-# --- Klonlama --------------------------------------------------------------
+# --- Installation presets --------------------------------------------------
+choose_preset() {
+  if [[ -n ${PRESET_ARG:-} ]]; then
+    case $PRESET_ARG in
+      minimal|daily|gaming|developer|custom) PRESET=$PRESET_ARG; return 0 ;;
+      *) die "Invalid --preset '$PRESET_ARG' (minimal|daily|gaming|developer|custom)." ;;
+    esac
+  fi
+  ui_header
+  ui_title "Installation preset"
+  printf '  Dots are installed in every preset; the preset adds supporting packages.\n\n'
+  ui_menu "Choose an installation preset" \
+    "Minimal - dots only, no extra packages" \
+    "Daily driver - audio, network, portals, fonts, terminal, login manager" \
+    "Gaming - daily driver + gamemode, mangohud, gamescope, 32-bit" \
+    "Developer - daily driver + base-devel, git, neovim, tmux, CLI tools" \
+    "Custom - ask me for each optional component" || return 1
+  case $MENU_RESULT in
+    0) PRESET=minimal ;;
+    1) PRESET=daily ;;
+    2) PRESET=gaming ;;
+    3) PRESET=developer ;;
+    4) PRESET=custom ;;
+  esac
+  return 0
+}
+
+preset_summary() {
+  local id=$1
+  ui_header
+  ui_title "Ready to install"
+  printf '  Dots    : %s (%s)\n' "${M[name]:-$id}" "$id"
+  printf '  Repo    : %s\n' "${M[repo]:-local}"
+  printf '  Preset  : %s\n' "$PRESET"
+  case $PRESET in
+    minimal)   printf '  Extras  : none\n' ;;
+    daily)     printf '  Extras  : desktop stack, login manager (if missing)\n' ;;
+    gaming)    printf '  Extras  : desktop stack, gaming tools, 32-bit, login manager (if missing)\n' ;;
+    developer) printf '  Extras  : desktop stack, dev tools, login manager (if missing)\n' ;;
+    custom)    printf '  Extras  : prompted individually\n' ;;
+  esac
+  printf '  Upgrade : full system upgrade before install\n'
+  ui_hr
+}
+
+apply_preset() {
+  case $PRESET in
+    minimal)
+      info "Preset: minimal (dots only)"
+      ;;
+    daily)
+      info "Preset: daily driver"
+      install_base_stack
+      install_login_manager_if_missing
+      ;;
+    gaming)
+      info "Preset: gaming"
+      install_base_stack
+      install_game_pkgs
+      install_login_manager_if_missing
+      ;;
+    developer)
+      info "Preset: developer"
+      install_base_stack
+      install_dev_stack
+      install_login_manager_if_missing
+      ;;
+    custom)
+      info "Preset: custom"
+      maybe_install_base_stack
+      maybe_install_game_pkgs
+      maybe_install_dev_stack
+      maybe_install_dm
+      ;;
+    *)
+      die "Unknown preset: $PRESET"
+      ;;
+  esac
+}
+
+# --- Cloning ---------------------------------------------------------------
 dots_clone_repo() {
-  local id=$1 repo=$2 branch=$3 dest
+  local id=$1 repo=$2 branch=$3
   REPO_DIR="$DATA_DIR/repos/$id"
   [[ -n $repo ]] || return 1
 
-  # Yerel repo yolu desteği (örnek manifestler için)
+  # Local repo path support (used by example manifests).
   if [[ -d $repo ]]; then REPO_DIR=$repo; return 0; fi
   if [[ $repo != http* && -d "$ROOT_DIR/$repo" ]]; then REPO_DIR="$ROOT_DIR/$repo"; return 0; fi
 
@@ -90,22 +170,22 @@ dots_clone_repo() {
   fi
   mkdir -p "$(dirname "$REPO_DIR")"
   if [[ -d $REPO_DIR/.git ]]; then
-    info "Repo güncelleniyor: $id"
-    git -C "$REPO_DIR" fetch --depth=1 origin || warn "fetch başarısız."
+    info "Updating repo: $id"
+    git -C "$REPO_DIR" fetch --depth=1 origin || warn "fetch failed."
     if [[ -n $branch ]]; then
       git -C "$REPO_DIR" checkout "$branch" 2>/dev/null || true
     fi
-    git -C "$REPO_DIR" pull --ff-only || warn "pull başarısız (yerel değişiklik olabilir)."
+    git -C "$REPO_DIR" pull --ff-only || warn "pull failed (local changes may exist)."
   else
-    info "Repo indiriliyor: $repo"
+    info "Cloning repo: $repo"
     local -a args=(clone --depth=1)
     [[ -n $branch ]] && args+=(--branch "$branch")
     args+=("$repo" "$REPO_DIR")
-    git "${args[@]}" || die "Repo indirilemedi: $repo"
+    git "${args[@]}" || die "Could not clone repo: $repo"
   fi
 }
 
-# --- Sahiplik takipli kopyalama -------------------------------------------
+# --- Ownership-tracked copy ------------------------------------------------
 _track_created_dirs() {
   local d=$1 cur
   local -a missing=()
@@ -122,7 +202,7 @@ _track_created_dirs() {
 copy_tree_tracked() {
   local src=$1 dst=$2 f rel target
   if [[ ! -e $src && ! -L $src ]]; then
-    warn "Kaynak yok, atlandı: $src"
+    warn "Source missing, skipped: $src"
     return 1
   fi
   if [[ -d $src ]]; then
@@ -133,7 +213,7 @@ copy_tree_tracked() {
       _track_created_dirs "$(dirname "$target")"
       if [[ -e $target || -L $target ]]; then backup_path "$target"; fi
       if (( DRY_RUN )); then
-        printf '%s\n' "${C_DIM}[dry-run] kopyala:${C_RESET} $f -> $target"
+        printf '%s\n' "${C_DIM}[dry-run] copy:${C_RESET} $f -> $target"
       else
         cp -a "$f" "$target"
       fi
@@ -148,7 +228,7 @@ copy_tree_tracked() {
     _track_created_dirs "$(dirname "$target")"
     if [[ -e $target || -L $target ]]; then backup_path "$target"; fi
     if (( DRY_RUN )); then
-      printf '%s\n' "${C_DIM}[dry-run] kopyala:${C_RESET} $src -> $target"
+      printf '%s\n' "${C_DIM}[dry-run] copy:${C_RESET} $src -> $target"
     else
       cp -a "$src" "$target"
     fi
@@ -156,7 +236,7 @@ copy_tree_tracked() {
   fi
 }
 
-# --- Paket yardımcıları ----------------------------------------------------
+# --- Package helpers -------------------------------------------------------
 _install_list_official() {
   local -a newp=()
   local p
@@ -175,7 +255,7 @@ _install_list_aur() {
   for p in "${newp[@]}"; do state_add_pkg "$p"; done
 }
 
-# --- Ek (opsiyonel) bileşenler --------------------------------------------
+# --- Optional components ---------------------------------------------------
 install_base_stack() {
   local -a pkgs=(
     pipewire pipewire-pulse pipewire-audio wireplumber
@@ -185,26 +265,40 @@ install_base_stack() {
     noto-fonts noto-fonts-emoji ttf-dejavu ttf-liberation
     kitty
   )
-  info "Temel masaüstü yığını kuruluyor..."
-  _install_list_official "${pkgs[@]}" || warn "Bazı temel paketler kurulamadı."
+  info "Installing base desktop stack..."
+  _install_list_official "${pkgs[@]}" || warn "Some base packages could not be installed."
   as_root systemctl enable --now NetworkManager.service 2>/dev/null || true
   as_root systemctl enable --now bluetooth.service 2>/dev/null || true
 }
 
 install_game_pkgs() {
-  info "Oyun araçları kuruluyor..."
-  ensure_multilib || warn "multilib yok; 32-bit paketler atlanacak."
-  _install_list_official gamemode mangohud gamescope || warn "Bazı oyun paketleri kurulamadı."
+  info "Installing gaming tools..."
+  ensure_multilib || warn "multilib unavailable; 32-bit packages will be skipped."
+  _install_list_official gamemode mangohud gamescope || warn "Some gaming packages could not be installed."
   if (( MULTILIB )); then
-    _install_list_official lib32-gamemode lib32-mangohud || warn "Bazı 32-bit paketler kurulamadı."
+    _install_list_official lib32-gamemode lib32-mangohud || warn "Some 32-bit packages could not be installed."
   fi
 }
 
+install_dev_stack() {
+  info "Installing developer tools..."
+  _install_list_official base-devel git neovim tmux ripgrep fd fzf jq \
+    || warn "Some developer packages could not be installed."
+}
+
 install_display_manager() {
-  info "SDDM kuruluyor..."
-  _install_list_official sddm || { warn "SDDM kurulamadı."; return 1; }
+  info "Installing SDDM..."
+  _install_list_official sddm || { warn "SDDM could not be installed."; return 1; }
   as_root systemctl enable sddm.service 2>/dev/null || true
-  warn "Hyprland oturumu görünmezse /usr/share/wayland-sessions/ altını kontrol et."
+  warn "If the Hyprland session is missing, check /usr/share/wayland-sessions/."
+}
+
+install_login_manager_if_missing() {
+  if [[ -n ${DM:-} ]]; then
+    info "Display manager already present: $DM"
+  else
+    install_display_manager
+  fi
 }
 
 maybe_install_base_stack() {
@@ -212,7 +306,7 @@ maybe_install_base_stack() {
   case ${INSTALL_BASE_STACK:-ask} in
     yes) ans=1 ;;
     no) ans=0 ;;
-    *) confirm "Temel masaüstü yığını kurulsun mu? (pipewire, NetworkManager, portal, fontlar, kitty)" y && ans=1 ;;
+    *) confirm "Install the base desktop stack? (pipewire, NetworkManager, portals, fonts, kitty)" y && ans=1 ;;
   esac
   (( ans )) && install_base_stack
   return 0
@@ -223,9 +317,20 @@ maybe_install_game_pkgs() {
   case ${INSTALL_GAME_PKGS:-ask} in
     yes) ans=1 ;;
     no) ans=0 ;;
-    *) confirm "Oyun araçları kurulsun mu? (gamemode, mangohud, gamescope + 32-bit)" y && ans=1 ;;
+    *) confirm "Install gaming tools? (gamemode, mangohud, gamescope + 32-bit)" y && ans=1 ;;
   esac
   (( ans )) && install_game_pkgs
+  return 0
+}
+
+maybe_install_dev_stack() {
+  local ans=0
+  case ${INSTALL_DEV_STACK:-ask} in
+    yes) ans=1 ;;
+    no) ans=0 ;;
+    *) confirm "Install developer tools? (base-devel, git, neovim, tmux, CLI tools)" y && ans=1 ;;
+  esac
+  (( ans )) && install_dev_stack
   return 0
 }
 
@@ -235,13 +340,13 @@ maybe_install_dm() {
   case ${INSTALL_DM:-ask} in
     yes) ans=1 ;;
     no) ans=0 ;;
-    *) confirm "Giriş yöneticisi (SDDM) kurulsun mu?" n && ans=1 ;;
+    *) confirm "Install a login manager (SDDM)?" n && ans=1 ;;
   esac
   (( ans )) && install_display_manager
   return 0
 }
 
-# --- Installer snapshot (best-effort sahiplik) ----------------------------
+# --- Installer snapshot (best-effort ownership) ---------------------------
 _snapshot_user_state() {
   local out=$1
   {
@@ -259,27 +364,27 @@ _snapshot_new_tracked() {
   done < <(LC_ALL=C comm -13 "$before" "$after")
 }
 
-# --- Kurulum ---------------------------------------------------------------
+# --- Installation ----------------------------------------------------------
 dots_install_manifest() {
   local id=$1 pair src dst
   if (( DRY_RUN )); then
-    info "[dry-run] manifest modu: $id"
+    info "[dry-run] manifest mode: $id"
     [[ -n ${M[packages]:-} ]] && printf '[dry-run] pacman -S %s\n' "${M[packages]}"
     [[ -n ${M[aur]:-} ]] && printf '[dry-run] AUR -S %s\n' "${M[aur]}"
-    for pair in ${M[copy]:-}; do printf '[dry-run] kopyala %s\n' "$pair"; done
+    for pair in ${M[copy]:-}; do printf '[dry-run] copy %s\n' "$pair"; done
     return 0
   fi
   if [[ -n ${M[packages]:-} ]]; then
     # shellcheck disable=SC2086
-    _install_list_official ${M[packages]} || warn "Bazı official paketler kurulamadı."
+    _install_list_official ${M[packages]} || warn "Some official packages could not be installed."
   fi
   if [[ -n ${M[aur]:-} ]]; then
     # shellcheck disable=SC2086
-    _install_list_aur ${M[aur]} || warn "Bazı AUR paketleri kurulamadı."
+    _install_list_aur ${M[aur]} || warn "Some AUR packages could not be installed."
   fi
   for pair in ${M[copy]:-}; do
     if [[ $pair != *:* ]]; then
-      warn "copy girişi yok sayıldı (src:dst değil): $pair"
+      warn "Ignoring invalid copy entry (expected src:dst): $pair"
       continue
     fi
     src=${pair%%:*}
@@ -290,10 +395,10 @@ dots_install_manifest() {
   if [[ -n ${M[post]:-} ]]; then
     local hook="$REPO_DIR/${M[post]}"
     if [[ -f $hook ]]; then
-      info "Post-hook çalıştırılıyor: ${M[post]}"
-      ( cd "$REPO_DIR" && bash "$hook" ) || die "Post-hook başarısız: ${M[post]}"
+      info "Running post-hook: ${M[post]}"
+      ( cd "$REPO_DIR" && bash "$hook" ) || die "Post-hook failed: ${M[post]}"
     else
-      warn "Post-hook bulunamadı: ${M[post]}"
+      warn "Post-hook not found: ${M[post]}"
     fi
   fi
 }
@@ -301,51 +406,50 @@ dots_install_manifest() {
 dots_install_installer() {
   local id=$1 cand script="" before after
   if (( DRY_RUN )); then
-    info "[dry-run] installer modu: $id (${M[installer]:-install.sh})"
+    info "[dry-run] installer mode: $id (${M[installer]:-install.sh})"
     return 0
   fi
   for cand in "${M[installer]:-}" install.sh install setup.sh setup; do
     [[ -n $cand ]] || continue
     if [[ -f "$REPO_DIR/$cand" ]]; then script="$REPO_DIR/$cand"; break; fi
   done
-  [[ -n $script ]] || die "Installer bulunamadı (id=$id)."
-  warn "Üçüncü taraf kurulum script'i çalıştırılacak: $script"
-  confirm "Çalıştırılsın mı?" n || die "Kullanıcı iptal etti."
+  [[ -n $script ]] || die "Installer not found (id=$id)."
+  warn "A third-party installer will run: $script"
+  confirm "Run it?" n || die "Cancelled by user."
   before=$(mktemp); after=$(mktemp)
   _snapshot_user_state "$before"
   if ! ( cd "$REPO_DIR" && bash "$script" ); then
     rm -f "$before" "$after"
-    die "Installer başarısız: $script"
+    die "Installer failed: $script"
   fi
   _snapshot_user_state "$after"
   _snapshot_new_tracked "$before" "$after"
   rm -f "$before" "$after"
-  ok "Installer tamamlandı; yeni kullanıcı dosyaları sahipliğe alındı (best-effort)."
+  ok "Installer finished; new user files were added to ownership (best-effort)."
 }
 
 dots_install_selected() {
   local id=$1 ref=$2 mf mode
-  mf=$(dots_manifest_path "$ref") || die "Manifest alınamadı: $ref"
+  mf=$(dots_manifest_path "$ref") || die "Could not fetch manifest: $ref"
   if [[ $mf =~ ^https?:// ]]; then
-    # dry-run: uzak manifesti indirmeden devam
     M=([id]="$id" [name]="$id" [repo]="" [install_mode]="installer" [installer]="install.sh")
-    warn "Dry-run: uzak manifest indirilmedi, varsayılan installer modu varsayıldı."
+    warn "Dry-run: remote manifest not downloaded; assuming installer mode."
   else
     manifest_parse "$mf"
   fi
   manifest_preview "$id"
-  confirm "Kurulum başlasın mı?" y || return 1
+  choose_preset || return 1
+  preset_summary "$id"
+  confirm "Start installation?" y || return 1
 
   sudo_keepalive
   state_init
-  maybe_install_base_stack
-  maybe_install_game_pkgs
-  maybe_install_dm
   pkg_update
+  apply_preset
 
   mode=${M[install_mode]:-manifest}
   if [[ ${M[multilib]:-no} == yes ]]; then
-    ensure_multilib || warn "multilib etkin değil; 32-bit paketler sorun çıkarabilir."
+    ensure_multilib || warn "multilib is not enabled; 32-bit packages may fail."
   fi
   if [[ -n ${M[repo]:-} ]]; then
     dots_clone_repo "$id" "${M[repo]}" "${M[branch]:-}"
@@ -360,19 +464,19 @@ dots_install_selected() {
   state_set active_name "${M[name]:-$id}"
   state_set gpu_mode "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   state_set installed_at "$(date -Is)"
-  log "install complete id=$id mode=$mode"
+  log "install complete id=$id mode=$mode preset=$PRESET"
 
   gpu_apply_managed
 
-  ok "Dots kuruldu: ${M[name]:-$id}"
+  ok "Dots installed: ${M[name]:-$id} (preset: $PRESET)"
   ui_hr
-  printf '%s\n' "Sonraki adım: oturumu kapatıp Hyprland ile giriş yap (veya 'gpu-doctor' ile kontrol et)."
+  printf '%s\n' "Next step: log out and start your Hyprland session (or run 'gpu-doctor')."
 }
 
-# --- Seçim ----------------------------------------------------------------
+# --- Selection -------------------------------------------------------------
 dots_prompt_custom() {
   local url f
-  url=$(ui_input "Manifest (raw) veya dots repo URL'si")
+  url=$(ui_input "Manifest (raw) or dots repo URL")
   [[ -n $url ]] || return 1
   if [[ $url == manifest:* ]]; then
     printf '%s' "${url#manifest:}"
@@ -390,8 +494,8 @@ dots_prompt_custom() {
   f="$DATA_DIR/tmp/custom-$(date +%s).manifest"
   {
     printf 'id=custom\n'
-    printf 'name=Özel dots (%s)\n' "$(basename "$url" .git)"
-    printf 'description=Kullanıcı tarafından sağlanan repo\n'
+    printf 'name=Custom dots (%s)\n' "$(basename "$url" .git)"
+    printf 'description=User-provided repository\n'
     printf 'repo=%s\n' "$url"
     printf 'install_mode=installer\n'
     printf 'installer=install.sh\n'
@@ -406,12 +510,12 @@ dots_choose() {
   for ((i=0; i<${#REG_ID[@]}; i++)); do
     labels+=("${REG_NAME[i]}  (${REG_ID[i]})")
   done
-  labels+=("Özel manifest / repo URL'si")
-  labels+=("Geri")
-  ui_menu "Bir dots seç" "${labels[@]}" || return 1
+  labels+=("Custom manifest / repo URL")
+  labels+=("Back")
+  ui_menu "Select a dots collection" "${labels[@]}" || return 1
   if (( MENU_RESULT == ${#REG_ID[@]} )); then
     DOTS_SELECTED_ID="custom"
-    DOTS_SELECTED_NAME="Özel"
+    DOTS_SELECTED_NAME="Custom"
     DOTS_SELECTED_MANIFEST=$(dots_prompt_custom) || return 1
     return 0
   elif (( MENU_RESULT == ${#REG_ID[@]}+1 )); then
@@ -423,12 +527,12 @@ dots_choose() {
   return 0
 }
 
-# --- Kaldırma -------------------------------------------------------------
+# --- Uninstall -------------------------------------------------------------
 dots_uninstall() {
   state_init
   local active; active=$(state_active)
-  [[ -n $active ]] || { warn "Kurulu dots yok."; return 0; }
-  info "Kaldırılıyor: $active ($(state_active_name))"
+  [[ -n $active ]] || { warn "No dots installed."; return 0; }
+  info "Uninstalling: $active ($(state_active_name))"
   backup_begin "uninstall-$active" >/dev/null
   local p
   if [[ -s $OWNED_PATHS ]]; then
@@ -437,7 +541,7 @@ dots_uninstall() {
       [[ -e $p || -L $p ]] || continue
       backup_path "$p"
       if (( DRY_RUN )); then
-        printf '%s\n' "${C_DIM}[dry-run] sil:${C_RESET} $p"
+        printf '%s\n' "${C_DIM}[dry-run] remove:${C_RESET} $p"
       else
         rm -f -- "$p"
       fi
@@ -455,5 +559,5 @@ dots_uninstall() {
   fi
   state_clear_owned
   state_clear_active
-  ok "Eski dots dosyaları kaldırıldı. Kullanıcı dosyalarına dokunulmadı."
+  ok "Old dots files removed. Your own files were left untouched."
 }

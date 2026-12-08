@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# DWR Launcher - yedekleme ve geri yükleme
+# DWR Launcher - backup and restore
 
-# backup_begin <etiket> -> BACKUP_DIR ayarlar
+# backup_begin <label> -> sets BACKUP_DIR
 backup_begin() {
   local label=${1:-manual}
   mkdir -p "$BACKUP_ROOT"
@@ -12,7 +12,7 @@ backup_begin() {
   printf '%s' "$BACKUP_DIR"
 }
 
-# Mutlak yolu yedek ağacındaki göreli yola çevirir.
+# Map an absolute path to its location inside the backup tree.
 _backup_target() {
   local p=$1
   if [[ $p == "$HOME"/* ]]; then
@@ -31,21 +31,21 @@ backup_path() {
   dest=$(_backup_target "$p")
   mkdir -p "$(dirname "$dest")"
   if (( DRY_RUN )); then
-    printf '%s\n' "${C_DIM}[dry-run] yedek:${C_RESET} $p -> $dest"
+    printf '%s\n' "${C_DIM}[dry-run] backup:${C_RESET} $p -> $dest"
     return 0
   fi
   cp -a "$p" "$dest"
   log "backup: $p -> $dest"
 }
 
-# Verilen yedek dizinini geri yükler (varsayılan: en son yedek).
+# Restore a backup directory (default: the most recent one).
 restore_backup() {
   local dir=${1:-}
   if [[ -z $dir ]]; then
     dir=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
   fi
-  [[ -n $dir && -d $dir ]] || die "Geri yüklenecek yedek bulunamadı."
-  info "Yedek geri yükleniyor: $dir"
+  [[ -n $dir && -d $dir ]] || die "No backup found to restore."
+  info "Restoring backup: $dir"
   if [[ -d $dir/home ]]; then
     run cp -a "$dir/home/." "$HOME/"
   fi
@@ -56,7 +56,7 @@ restore_backup() {
       as_root cp -a "$dir/root/." /
     fi
   fi
-  ok "Geri yükleme tamamlandı: $dir"
+  ok "Restore complete: $dir"
 }
 
 backup_list() {

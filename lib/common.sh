@@ -64,7 +64,7 @@ run() {
 
 as_root() {
   if [[ ${EUID:-$(id -u)} -eq 0 ]]; then
-    die "Bu araç root olarak çalıştırılmamalı. Normal kullanıcı olarak çalıştır, sudo otomatik kullanılır."
+    die "Do not run this tool as root. Run it as your normal user; sudo is used automatically."
   fi
   log "ROOT: $*"
   if (( DRY_RUN )); then printf '%s\n' "${C_DIM}[dry-run][sudo]${C_RESET} $*"; return 0; fi
@@ -73,8 +73,8 @@ as_root() {
 
 sudo_keepalive() {
   (( DRY_RUN )) && return 0
-  have sudo || die "sudo bulunamadı."
-  sudo -v || die "sudo yetkisi alınamadı."
+  have sudo || die "sudo not found."
+  sudo -v || die "Could not obtain sudo privileges."
   ( while true; do sudo -n true 2>/dev/null; sleep 50; done ) </dev/null >/dev/null 2>&1 &
   SUDO_KEEPALIVE_PID=$!
 }
@@ -85,7 +85,7 @@ sudo_keepalive_stop() {
 }
 
 confirm() {
-  local prompt=${1:-"Devam edilsin mi?"} default=${2:-n} ans
+  local prompt=${1:-"Continue?"} default=${2:-n} ans
   (( ASSUME_YES )) && return 0
   [[ -t 0 ]] || return 1
   if [[ $default == y ]]; then prompt="$prompt [Y/n] "; else prompt="$prompt [y/N] "; fi
@@ -95,18 +95,16 @@ confirm() {
   [[ $ans =~ ^[Yy]$ ]]
 }
 
-# Fazla argümanları boşlukla ayırıp echo eder; manifest listeleri için.
-split_words() { printf '%s\n' "$@"; }
-
-# --- Ayarlar ---------------------------------------------------------------
+# --- Settings --------------------------------------------------------------
 settings_defaults() {
   GPU_MODE="offload"          # offload | nvidia
   POWER_DAEMON="ppd"          # ppd | none
-  INSTALL_GAME_PKGS="ask"     # ask | yes | no
-  INSTALL_BASE_STACK="ask"    # ask | yes | no
-  INSTALL_DM="ask"            # ask | yes | no
+  INSTALL_GAME_PKGS="ask"     # ask | yes | no  (custom preset only)
+  INSTALL_BASE_STACK="ask"    # ask | yes | no  (custom preset only)
+  INSTALL_DEV_STACK="ask"     # ask | yes | no  (custom preset only)
+  INSTALL_DM="ask"            # ask | yes | no  (custom preset only)
   KEEP_PKGS="ask"             # ask | yes | no
-  FULL_UPGRADE="ask"          # ask | yes | no
+  FULL_UPGRADE="yes"          # ask | yes | no
 }
 
 settings_load() {
@@ -120,19 +118,20 @@ settings_load() {
 settings_save() {
   mkdir -p "$CONFIG_DIR"
   {
-    printf '# %s ayarları\n' "$APP_NAME"
+    printf '# %s settings\n' "$APP_NAME"
     printf 'GPU_MODE=%q\n' "$GPU_MODE"
     printf 'POWER_DAEMON=%q\n' "$POWER_DAEMON"
     printf 'INSTALL_GAME_PKGS=%q\n' "$INSTALL_GAME_PKGS"
     printf 'INSTALL_BASE_STACK=%q\n' "$INSTALL_BASE_STACK"
+    printf 'INSTALL_DEV_STACK=%q\n' "$INSTALL_DEV_STACK"
     printf 'INSTALL_DM=%q\n' "$INSTALL_DM"
     printf 'KEEP_PKGS=%q\n' "$KEEP_PKGS"
     printf 'FULL_UPGRADE=%q\n' "$FULL_UPGRADE"
   } >"$SETTINGS_FILE"
 }
 
-# Managed (sahipli) dosya yazımı: mevcut dosyayı yedekler, sahipliğe ekler.
-# Kullanım: write_managed_file <path> <content>
+# Write a managed file: back up the previous version and record ownership.
+# Usage: write_managed_file <path> <content>
 write_managed_file() {
   local path=$1 content=$2
   mkdir -p "$(dirname "$path")"
@@ -140,7 +139,7 @@ write_managed_file() {
     backup_path "$path"
   fi
   if (( DRY_RUN )); then
-    printf '%s\n' "${C_DIM}[dry-run] yaz:${C_RESET} $path"
+    printf '%s\n' "${C_DIM}[dry-run] write:${C_RESET} $path"
     printf '%s\n' "$content" | sed 's/^/    /'
   else
     printf '%s\n' "$content" >"$path"
@@ -148,12 +147,12 @@ write_managed_file() {
   state_add_path "$path"
 }
 
-# Root'a yazılan managed dosya (udev/modprobe). Yedeği kullanıcı yedek dizinine alır.
-# Kullanım: write_root_file <path> <content>
+# Write a managed root-owned file (udev/modprobe). Backup goes to the user backup tree.
+# Usage: write_root_file <path> <content>
 write_root_file() {
   local path=$1 content=$2 tmp
   if (( DRY_RUN )); then
-    printf '%s\n' "${C_DIM}[dry-run][root] yaz:${C_RESET} $path"
+    printf '%s\n' "${C_DIM}[dry-run][root] write:${C_RESET} $path"
     printf '%s\n' "$content" | sed 's/^/    /'
     return 0
   fi

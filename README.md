@@ -2,67 +2,86 @@
 
 # DWR Launcher
 
-**DotsWithRice** — terminal tabanlı Hyprland dots kurucusu ve hibrit GPU yardımcısı.
+**DotsWithRice** — a terminal-based Hyprland dots installer and hybrid GPU helper.
 
-Masaüstü ortamı olmayan **Arch / Arch tabanlı** sistemlerde çalışır.
+Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
-![durum](https://img.shields.io/badge/durum-alpha-orange)
+![status](https://img.shields.io/badge/status-alpha-orange)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
-![dil](https://img.shields.io/badge/bash-5.x-4EAA25)
-![lisans](https://img.shields.io/badge/lisans-GPLv3-blue)
+![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
+![license](https://img.shields.io/badge/license-GPLv3-blue)
 
 </div>
 
 ---
 
-## İçindekiler
+## Table of contents
 
-- [Özellikler](#özellikler)
-- [Gereksinimler](#gereksinimler)
-- [Kurulum](#kurulum)
-- [Kullanım](#kullanım)
-- [Nasıl çalışır?](#nasıl-çalışır)
-- [Dots değiştirme ve sahiplik](#dots-değiştirme-ve-sahiplik)
-- [Manifest biçimi](#manifest-biçimi)
-- [Hibrit GPU](#hibrit-gpu)
-- [Oyun](#oyun)
-- [Yedek ve geri alma](#yedek-ve-geri-alma)
-- [Dizin yapısı](#dizin-yapısı)
-- [Sorun giderme](#sorun-giderme)
-- [Katkı](#katkı)
-- [Lisans](#lisans)
-
----
-
-## Özellikler
-
-- **Saf bash + ANSI arayüz** — `gum`, `whiptail`, `fzf` gibi ek bağımlılık yok.
-- **Dots kur / değiştir / kaldır** — tek menüden tam yaşam döngüsü.
-- **Sahiplik (ownership) takibi** — yalnızca launcher'ın yerleştirdiği dosyalar kaldırılır; kullanıcı dosyaları korunur.
-- **Hibrit GPU desteği** — masaüstü iGPU'da, oyunlar NVIDIA dGPU'da (PRIME render offload) veya tam GPU modu (envycontrol).
-- **NVIDIA RTD3 güç yönetimi** — `nvidia-powerd`, suspend servisleri, güvenli varsayılanlar.
-- **Güç profili** — `power-profiles-daemon` (TLP/auto-cpufreq çakışma tespiti).
-- **Yedek + rollback** — her kurulum/kaldırma öncesi otomatik yedek.
-- **Idempotent** — tekrar çalıştırılabilir; `--dry-run` ile önizleme.
-
-> Proje erken aşamada (alpha). Curated dots'lar kendi installer'larıyla çalışır; manifest tabanlı kurulum genişletilebilir.
+- [Overview](#overview)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Installation presets](#installation-presets)
+- [How it works](#how-it-works)
+- [Switching dots and ownership](#switching-dots-and-ownership)
+- [Manifest format](#manifest-format)
+- [Hybrid GPU](#hybrid-gpu)
+- [Gaming](#gaming)
+- [Backup and rollback](#backup-and-rollback)
+- [Directory layout](#directory-layout)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-## Gereksinimler
+## Overview
 
-| Gereksinim | Not |
-|------------|-----|
-| Arch veya `ID_LIKE=arch` | CachyOS, EndeavourOS, Arco vb. |
-| `x86_64` | 32-bit test edilmedi |
-| `sudo`, `git`, `curl` | Kurulum sırasında kullanılır |
-| AUR helper | `paru`/`yay` yoksa `paru-bin` otomatik derlenir (onay istenir) |
+DWR Launcher is a single, dependency-light Bash application that installs Hyprland
+dotfiles ("dots") on a bare Arch system. Pick a dots collection, choose an
+installation preset, confirm, and the launcher handles packages, configuration
+files, a login manager if needed, and hybrid GPU power management.
 
-`Manjaro` kapsam dışıdır (farklı repo/AUR davranışı).
+It is designed to be re-runnable: you can switch from one dots collection to
+another without losing your own files, and every destructive step is backed up.
+
+> Early-stage (alpha). Curated dots currently use their upstream installers;
+> the manifest-based installer is the extensible path for verified collections.
 
 ---
 
-## Kurulum
+## Features
+
+- **Pure Bash + ANSI UI** — no `gum`, `whiptail`, or `fzf` dependency.
+- **Install / switch / uninstall** — full lifecycle from one menu.
+- **Preset-driven installs** — Minimal, Daily driver, Gaming, Developer, or Custom.
+- **Ownership tracking** — only files placed by the launcher are removed on switch;
+  your own files are preserved.
+- **Hybrid GPU support** — desktop on the iGPU, games on the NVIDIA dGPU via PRIME
+  render offload, or full GPU modes via `envycontrol`.
+- **NVIDIA RTD3 power management** — runtime D3, `nvidia-powerd`, suspend services,
+  safe defaults for Ada/Ampere laptops.
+- **Power profiles** — `power-profiles-daemon` with TLP/auto-cpufreq conflict detection.
+- **Backups and rollback** — a backup is taken before every install/removal.
+- **Idempotent and previewable** — `--dry-run` prints the plan without changes.
+
+---
+
+## Requirements
+
+| Requirement | Notes |
+|-------------|-------|
+| Arch or `ID_LIKE=arch` | CachyOS, EndeavourOS, Arco, etc. |
+| `x86_64` | 32-bit is untested |
+| `sudo`, `git`, `curl` | Used during installation |
+| AUR helper | `paru`/`yay`; if missing, `paru-bin` is bootstrapped (with confirmation) |
+
+Manjaro is out of scope (different repositories/AUR behavior).
+
+---
+
+## Installation
 
 ```bash
 git clone https://github.com/Stegizm/DotsWithRice.git dots-launcher
@@ -71,115 +90,140 @@ chmod +x launcher.sh
 ./launcher.sh
 ```
 
-İlk açılışta ön kontrol yapılır, ardından dots seçimi ve manifest önizlemesi gelir.
+The first run performs preflight checks, then shows dots selection, preset
+selection, a summary, and a confirmation prompt.
 
-CLI araçlarını sisteme kurmak (önerilir):
+Install the CLI tools system-wide (recommended):
 
 ```bash
 ./launcher.sh --install-tools
 ```
 
-Bu komut `/usr/local/bin` altına `dwr`, `game-run`, `gpu-doctor` ve `gpu-mode` bırakır.
+This installs `dwr`, `game-run`, `gpu-doctor`, and `gpu-mode` into `/usr/local/bin`.
 
 ---
 
-## Kullanım
+## Usage
 
-### Etkileşimli
+### Interactive
 
 ```bash
 ./launcher.sh
 ```
 
-Ana menü:
+Main menu:
 
 ```
-Dots kur
-Dots değiştir (yeni dots'a geç)
-Dots kaldır
-GPU / güç ayarları
-Durum ve tanılama
-Ayarlar
+Install dots
+Switch dots - remove current, install new
+Uninstall dots - clean the current setup
+GPU / power settings - offload, full mode, diagnostics
+Status and diagnostics - system summary
+Settings - default behavior
+Exit
 ```
 
-### Komut satırı
+### Command line
 
-| Komut | Açıklama |
-|-------|----------|
-| `./launcher.sh --list` | Kayıtlı dots'ları listeler |
-| `./launcher.sh --install <id\|ref>` | Dots kur (id, manifest yolu veya URL) |
-| `./launcher.sh --switch` | Eski dots'u kaldırıp yenisini kur |
-| `./launcher.sh --uninstall` | Kurulu dots'u kaldır |
-| `./launcher.sh --gpu offload` | Masaüstü iGPU + oyun offload (önerilen) |
-| `./launcher.sh --gpu nvidia` | Tam NVIDIA modu (envycontrol, reboot) |
-| `./launcher.sh --gpu integrated` | Yalnızca iGPU |
-| `./launcher.sh --gpu-doctor` | GPU tanılama |
-| `./launcher.sh --settings` | Ayarlar menüsü |
-| `./launcher.sh --install-tools` | CLI araçlarını kur |
-| `./launcher.sh --rollback[=DIR]` | Yedeği geri yükle |
-| `./launcher.sh --self-test` | Manifest/lib sağlık kontrolü |
+| Command | Description |
+|---------|-------------|
+| `./launcher.sh --list` | List known dots collections |
+| `./launcher.sh --install <id\|ref>` | Install dots (id, manifest path, or URL) |
+| `./launcher.sh --install end4 --preset gaming` | Install with a preset, non-interactively |
+| `./launcher.sh --switch` | Remove current dots and install new ones |
+| `./launcher.sh --uninstall` | Remove installed dots |
+| `./launcher.sh --gpu offload` | Desktop on iGPU, games offloaded to dGPU (recommended) |
+| `./launcher.sh --gpu nvidia` | Full NVIDIA mode (envycontrol, reboot) |
+| `./launcher.sh --gpu integrated` | Integrated-only mode |
+| `./launcher.sh --gpu hybrid` | Hybrid mode |
+| `./launcher.sh --gpu-doctor` | GPU diagnostics |
+| `./launcher.sh --settings` | Settings menu |
+| `./launcher.sh --install-tools` | Install CLI tools |
+| `./launcher.sh --rollback[=DIR]` | Restore a backup |
+| `./launcher.sh --self-test` | Validate libs/manifests |
 
-Genel bayraklar: `--dry-run`, `-y/--yes`, `-h/--help`, `-V/--version`.
-
-```bash
-# Örnek
-./launcher.sh --install end4 --dry-run
-./launcher.sh --switch
-./launcher.sh --gpu offload
-```
+General flags: `--dry-run`, `-y/--yes`, `-h/--help`, `-V/--version`.
 
 ---
 
-## Nasıl çalışır?
+## Installation presets
+
+After selecting dots, choose a preset. The preset decides which supporting
+packages are installed alongside the dots.
+
+| Preset | What it adds |
+|--------|--------------|
+| **Minimal** | Dots only. No extra packages. |
+| **Daily driver** | Base desktop stack (PipeWire, NetworkManager, Bluetooth, portals, fonts, Kitty) and a login manager (SDDM) if none is present. |
+| **Gaming** | Daily driver + `gamemode`, `mangohud`, `gamescope` and 32-bit variants. |
+| **Developer** | Daily driver + `base-devel`, `git`, `neovim`, `tmux`, `ripgrep`, `fd`, `fzf`, `jq`. |
+| **Custom** | Prompts individually for each optional component. |
+
+Example:
+
+```bash
+./launcher.sh --install end4 --preset gaming
+./launcher.sh --install end4 --preset minimal --dry-run
+```
+
+The GPU mode is chosen separately (GPU/power menu or `--gpu`). A manifest can
+suggest a default with `gpu_mode=offload|nvidia`.
+
+---
+
+## How it works
 
 ```text
 launcher.sh
 │
-├─ lib/detect.sh   → dağıtım, çekirdek, GPU, AUR, bootloader, DM tespiti
-├─ lib/dots.sh     → registry, manifest, kur/değiştir/kaldır
-├─ lib/gpu.sh      → NVIDIA sürücü, RTD3, env katmanı, envycontrol
+├─ lib/detect.sh   → distro, kernel, GPU, AUR helper, bootloader, display manager
+├─ lib/dots.sh     → registry, manifests, presets, install/switch/uninstall
+├─ lib/gpu.sh      → NVIDIA driver, RTD3, env layer, envycontrol
 ├─ lib/power.sh    → power-profiles-daemon
-├─ lib/state.sh    → sahiplik ve durum
-├─ lib/backup.sh   → yedek / rollback
+├─ lib/state.sh    → ownership and state
+├─ lib/backup.sh   → backup / rollback
 └─ lib/pkg.sh      → pacman / AUR
 ```
 
-Kurulum akışı:
+Install flow:
 
-1. Ön kontrol (root değil, Arch türevi, internet, disk).
-2. Dots seçimi ve manifest önizlemesi.
-3. Opsiyonel temel masaüstü yığını / oyun paketleri / SDDM.
-4. Paket kurulumu (`pacman` + gerekirse AUR).
-5. Dots dosyalarının sahiplik takipli kopyalanması.
-6. GPU/güç katmanının uygulanması.
-7. Özet ve `gpu-doctor` önerisi.
-
----
-
-## Dots değiştirme ve sahiplik
-
-Kullanıcı mevcut dots'u beğenmediğinde `Dots değiştir` seçilir:
-
-1. Eski dots'un paketleri için **sakla / kaldır** sorulur (varsayılan: sakla).
-2. Yalnızca `owned.paths` içindeki dosyalar yedeklenip silinir.
-3. `owned.paths` dışındaki hiçbir dosyaya dokunulmaz → **kullanıcı dosyaları korunur**.
-4. GPU/güç katmanı yeniden uygulanır (dots değişse de korunur).
-5. Yeni dots seçilip kurulur.
-
-Sahiplik her kopyalanan dosya için tek tek tutulur. Bu sayede `~/.config/hypr` içine kullanıcının sonradan eklediği dosyalar silinmez.
-
-> `install_mode=installer` kullanan dots'lar kendi script'lerini çalıştırdığı için sahiplik **best-effort**'tur: kurulum öncesi/sonrası `~/.config`, `~/.local/share` ve `~/.local/bin` farkı alınır. Yine de `--rollback` ile geri dönülebilir.
+1. Preflight checks (not root, Arch-like, internet, disk space).
+2. Dots selection and manifest preview.
+3. **Preset selection** and a summary of what will be installed.
+4. Full system upgrade and package installation.
+5. Ownership-tracked copy of dots files.
+6. GPU/power layer application.
+7. Summary and a `gpu-doctor` hint.
 
 ---
 
-## Manifest biçimi
+## Switching dots and ownership
 
-Manifest dosyaları `source` edilmez; satır satır `key=value` olarak güvenli biçimde okunur.
+When the user wants a different dots collection, choose **Switch dots**:
+
+1. The launcher asks whether to keep or remove packages installed by the old dots.
+2. Only files recorded in `owned.paths` are backed up and removed.
+3. Nothing outside `owned.paths` is touched, so **your own files are preserved**.
+4. The GPU/power layer is re-applied (it survives dots changes).
+5. The new dots are selected and installed with a fresh preset.
+
+Ownership is tracked per file, so files you added under `~/.config/hypr` are not
+deleted.
+
+> Dots using `install_mode=installer` run their own scripts, so ownership is
+> **best-effort**: the launcher diffs `~/.config`, `~/.local/share`, and
+> `~/.local/bin` before and after the installer. Backups still allow rollback.
+
+---
+
+## Manifest format
+
+Manifests are never sourced; they are parsed line by line as safe `key=value` pairs.
 
 ```ini
 id=example
-name=Örnek dots
-description=Kısa açıklama
+name=Example dots
+description=Short description
 repo=https://github.com/user/dots
 branch=main
 install_mode=manifest          # manifest | installer
@@ -191,129 +235,134 @@ post=scripts/post.sh
 gpu_mode=offload                # offload | nvidia
 ```
 
-| Alan | Açıklama |
-|------|----------|
-| `id` | Benzersiz kimlik |
-| `name` | Görünen ad |
-| `repo` | Git URL'si veya yerel yol |
-| `branch` | Klonlanacak dal (boş = varsayılan) |
-| `install_mode` | `manifest` veya `installer` |
-| `packages` | Resmî depo paketleri |
-| `aur` | AUR paketleri |
-| `multilib` | `yes` ise 32-bit paketler için multilib |
-| `copy` | `repo_yolu:hedef` çiftleri (boşlukla ayrılır) |
-| `post` | Kurulum sonrası script |
-| `gpu_mode` | Dots için önerilen GPU modu |
+| Field | Description |
+|-------|-------------|
+| `id` | Unique identifier |
+| `name` | Display name |
+| `repo` | Git URL or local path |
+| `branch` | Branch to clone (empty = default) |
+| `install_mode` | `manifest` or `installer` |
+| `packages` | Official repository packages |
+| `aur` | AUR packages |
+| `multilib` | `yes` to require 32-bit packages |
+| `copy` | `repo_path:destination` pairs (space-separated) |
+| `post` | Post-install script |
+| `gpu_mode` | Suggested GPU mode for the dots |
 
-`copy` hedefleri `$HOME`'a göre görecelidir; `/` ile başlarsa mutlak yol kullanılır.
+`copy` destinations are relative to `$HOME`; a leading `/` means an absolute path.
 
-Registry dosyası `dots/index.conf`:
+Registry file `dots/index.conf`:
 
 ```
-id|ad|manifest_yolu_veya_URL
+id|name|manifest_path_or_URL
 ```
 
-Özel bir dots denemek için:
+Try a custom collection:
 
 ```bash
 ./launcher.sh --install https://raw.githubusercontent.com/user/repo/main/custom.manifest
-# veya repo URL'si (installer modu)
+# or a repo URL (installer mode)
 ./launcher.sh --install https://github.com/user/custom-dots
 ```
 
 ---
 
-## Hibrit GPU
+## Hybrid GPU
 
-### Offload modu (varsayılan)
+### Offload mode (default)
 
-Günlük kullanımda masaüstü **iGPU** üzerinde render edilir; NVIDIA yalnızca gerektiğinde uyanır.
+The desktop renders on the **iGPU**; the NVIDIA GPU wakes only when needed.
 
 - `AQ_DRM_DEVICES=/dev/dri/<iGPU-card>`
 - `LIBVA_DRIVER_NAME=iHD` (Intel) / `radeonsi` (AMD)
-- Vulkan/EGL iGPU'ya sabitlenir (dGPU'nun boşuna uyanmasını önler)
-- Oyunlar `game-run` ile dGPU'ya offload edilir
+- Vulkan/EGL pinned to the iGPU (prevents pointless dGPU wakeups)
+- Games are offloaded with `game-run`
 
-Env katmanı `~/.config/environment.d/90-dwr-gpu.conf` içindedir. Dots'ların `~/.config/hypr` dosyalarından bağımsız olduğu için dots değişiminde **ezilmez**.
+The environment layer lives in `~/.config/environment.d/90-dwr-gpu.conf`. It is
+independent of the dots' `~/.config/hypr` files, so it is **not overwritten** when
+you switch dots.
 
-### RTD3 / güç yönetimi
+### RTD3 / power management
 
-- `80-nvidia-pm.rules` ile PCI runtime PM
-- Ada/Ampere+ için `NVreg_DynamicPowerManagement=0x03`
+- `80-nvidia-pm.rules` for PCI runtime PM
+- `NVreg_DynamicPowerManagement=0x03` on Ada/Ampere+
 - `NVreg_PreserveVideoMemoryAllocations=1` + `nvidia-suspend/resume/hibernate`
-- `nvidia-persistenced` kapatılır (RTD3'ü engeller)
-- `nvidia-powerd` açılır (Dynamic Boost)
-- `power-profiles-daemon` ile `balanced` varsayılan
+- `nvidia-persistenced` is disabled (it blocks RTD3)
+- `nvidia-powerd` is enabled (Dynamic Boost)
+- `power-profiles-daemon` defaults to `balanced`
 
-### Tam GPU modu
+### Full GPU modes
 
 ```bash
-./launcher.sh --gpu nvidia       # yalnızca NVIDIA
-./launcher.sh --gpu integrated   # yalnızca iGPU
-./launcher.sh --gpu hybrid       # hibrit
+./launcher.sh --gpu nvidia       # NVIDIA only
+./launcher.sh --gpu integrated   # iGPU only
+./launcher.sh --gpu hybrid       # hybrid
 ```
 
-`envycontrol` (AUR) kullanılır ve **yeniden başlatma** gerekir. Wayland'da `optimus-manager` önerilmez.
+These use `envycontrol` (AUR) and require a **reboot**. `optimus-manager` is not
+recommended on Wayland.
 
-### Doğrulama
+### Verification
 
 ```bash
 gpu-doctor
-cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status   # boşta: suspended
+cat /sys/bus/pci/devices/0000:01:00.0/power/runtime_status   # idle: suspended
 ```
 
-> `nvidia-smi` GPU'yu uyandırır; boşta güç ölçümünde kullanılmamalıdır.
+> `nvidia-smi` wakes the GPU, so avoid it for idle power measurements.
 
 ---
 
-## Oyun
+## Gaming
 
 ```bash
-game-run %command%          # Steam → oyun özellikleri → başlatma seçenekleri
+game-run %command%          # Steam -> game properties -> launch options
 game-run wine game.exe
 ```
 
 `game-run`:
 
-- `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia`, `__VK_LAYER_NV_optimus=NVIDIA_only`
-- Oyun süresince PPD profilini `performance` yapar, çıkışta eski profile döner
+- Sets `__NV_PRIME_RENDER_OFFLOAD=1`, `__GLX_VENDOR_LIBRARY_NAME=nvidia`,
+  `__VK_LAYER_NV_optimus=NVIDIA_only`
+- Switches PPD to `performance` during the game and restores the previous profile on exit
 
-İsteğe bağlı (kurulumda sorulur): `gamemode`, `mangohud`, `gamescope` ve 32-bit sürümleri.
+Optional (chosen by the Gaming preset): `gamemode`, `mangohud`, `gamescope`, and
+32-bit variants.
 
 ---
 
-## Yedek ve geri alma
+## Backup and rollback
 
-Yedekler:
+Backups:
 
 ```
-~/.local/state/dwr/backups/<zaman>-<etiket>/
+~/.local/state/dwr/backups/<timestamp>-<label>/
 ├── home/...
 └── root/...
 ```
 
 ```bash
-./launcher.sh --rollback              # en son yedek
-./launcher.sh --rollback=/path/yedek  # belirli yedek
+./launcher.sh --rollback              # latest backup
+./launcher.sh --rollback=/path/backup # specific backup
 ```
 
 ---
 
-## Dizin yapısı
+## Directory layout
 
-| Yol | İçerik |
-|-----|--------|
-| `~/.config/dwr/settings.conf` | Ayarlar |
-| `~/.local/state/dwr/state.conf` | Aktif dots, GPU modu |
-| `~/.local/state/dwr/owned.paths` | Sahipli dosyalar |
-| `~/.local/state/dwr/owned.pkgs` | Kurulan paketler |
-| `~/.local/state/dwr/created.dirs` | Launcher'ın oluşturduğu dizinler |
-| `~/.local/state/dwr/logs/` | Kurulum logları |
-| `~/.local/state/dwr/backups/` | Yedekler |
-| `~/.local/share/dwr/repos/` | Klonlanan dots repoları |
-| `~/.config/environment.d/90-dwr-gpu.conf` | GPU ortam değişkenleri |
+| Path | Contents |
+|------|----------|
+| `~/.config/dwr/settings.conf` | Settings |
+| `~/.local/state/dwr/state.conf` | Active dots, GPU mode |
+| `~/.local/state/dwr/owned.paths` | Owned files |
+| `~/.local/state/dwr/owned.pkgs` | Installed packages |
+| `~/.local/state/dwr/created.dirs` | Directories created by the launcher |
+| `~/.local/state/dwr/logs/` | Install logs |
+| `~/.local/state/dwr/backups/` | Backups |
+| `~/.local/share/dwr/repos/` | Cloned dots repositories |
+| `~/.config/environment.d/90-dwr-gpu.conf` | GPU environment variables |
 
-Proje ağacı:
+Project tree:
 
 ```
 dots-launcher/
@@ -327,40 +376,41 @@ dots-launcher/
 
 ---
 
-## Sorun giderme
+## Troubleshooting
 
-| Belirti | Çözüm |
-|--------|-------|
+| Symptom | Fix |
+|---------|-----|
 | `dwr: command not found` | `./launcher.sh --install-tools` |
-| GPU boşta uyumuyor | `gpu-doctor`; `lsof +c0 /dev/nvidia*`; `nvidia-persistenced` kapalı mı? |
-| Oyun iGPU'da açılıyor | Steam başlatma seçeneği: `game-run %command%` |
-| Hyprland siyah ekran | `AQ_DRM_DEVICES` doğru mu? `--gpu integrated` deneyin |
-| AUR hatası | `paru -Syu` / anahtar halkası: `sudo pacman -Sy archlinux-keyring` |
-| Paket çakışması | `./launcher.sh --rollback`; log: `~/.local/state/dwr/logs/` |
+| dGPU never sleeps | `gpu-doctor`; `lsof +c0 /dev/nvidia*`; ensure `nvidia-persistenced` is off |
+| Games run on the iGPU | Set the Steam launch option to `game-run %command%` |
+| Black screen in Hyprland | Check `AQ_DRM_DEVICES`; try `--gpu integrated` |
+| AUR errors | `paru -Syu`; refresh keyring: `sudo pacman -Sy archlinux-keyring` |
+| Package conflicts | `./launcher.sh --rollback`; check `~/.local/state/dwr/logs/` |
 
-Tanılama:
+Diagnostics:
 
 ```bash
 ./launcher.sh --self-test
 ./launcher.sh --gpu-doctor
-./launcher.sh --dry-run --install example
+./launcher.sh --dry-run --install example --preset minimal
 ```
 
 ---
 
-## Katkı
+## Contributing
 
-- Yeni dots manifest'leri `dots/manifests/` altına eklenebilir.
-- Registry'ye `id|ad|manifest` satırı ekleyin.
-- Değişiklikten önce `./tests/smoke.sh` çalıştırın.
-- `install_mode=installer` yerine mümkünse doğrulanmış manifest tercih edilir.
+- Add new dots manifests under `dots/manifests/`.
+- Add a `id|name|manifest` line to the registry.
+- Run `./tests/smoke.sh` before submitting changes.
+- Prefer verified manifest-based installs over `install_mode=installer`.
 
 ---
 
-## Lisans
+## License
 
-Bu proje **GNU General Public License v3.0** (GPL-3.0-or-later) altında lisanslanmıştır.
+This project is licensed under the **GNU General Public License v3.0**
+(GPL-3.0-or-later).
 
 Copyright (C) 2026 Stegizm
 
-Tam lisans metni için: [LICENSE](LICENSE)
+See [LICENSE](LICENSE) for the full text.
