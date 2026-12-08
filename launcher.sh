@@ -66,24 +66,26 @@ EOF
 
 dots_print_list() {
   dots_load_registry
-  local i mf
-  printf '%-12s %-36s %-6s %-10s %-26s %s\n' "ID" "NAME" "TYPE" "DIFFICULTY" "PURPOSE" "READY"
-  printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
-    "------------" "------------------------------------" "------" "----------" "--------------------------" "-----"
+  local i mf purp
+  printf '%-10s  %-28s  %-5s  %-8s  %-7s  %s\n' "ID" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
+  printf '%-10s  %-28s  %-5s  %-8s  %-7s  %s\n' \
+    "----------" "----------------------------" "-----" "--------" "-------" "--------------------------"
   for ((i=0; i<${#REG_ID[@]}; i++)); do
     mf=${REG_MANIFEST[i]}
     if [[ $mf =~ ^https?:// ]]; then
-      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+      printf '%-10s  %-28s  %-5s  %-8s  %-7s  %s\n' \
         "${REG_ID[i]}" "${REG_NAME[i]}" "remote" "-" "-" "-"
       continue
     fi
     [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
     if [[ -r $mf ]] && manifest_parse "$mf" 2>/dev/null; then
-      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+      purp=${M[purpose]:-?}
+      purp=${purp//,/, }
+      printf '%-10s  %-28s  %-5s  %-8s  %-7s  %s\n' \
         "${REG_ID[i]}" "${REG_NAME[i]}" \
-        "${M[type]:-?}" "${M[difficulty]:-?}" "${M[purpose]:-?}" "${M[readiness]:-?}"
+        "${M[type]:-?}" "${M[difficulty]:-?}" "${M[readiness]:-?}" "$purp"
     else
-      printf '%-12s %-36s %-6s %-10s %-26s %s\n' \
+      printf '%-10s  %-28s  %-5s  %-8s  %-7s  %s\n' \
         "${REG_ID[i]}" "${REG_NAME[i]}" "?" "?" "?" "?"
     fi
   done

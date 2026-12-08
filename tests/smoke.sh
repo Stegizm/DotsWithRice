@@ -54,7 +54,7 @@ printf '\n== dots registry ==\n'
 printf '\n== list and info ==\n'
 list_out=$(HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
   XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --list)
-if [[ $list_out == *DIFFICULTY* ]]; then
+if [[ $list_out == *PURPOSE* && $list_out == *READY* ]]; then
   pass "list evaluation columns"
 else
   bad "list evaluation columns"

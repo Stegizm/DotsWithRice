@@ -55,25 +55,6 @@ manifest_parse() {
 }
 
 # --- Evaluation ------------------------------------------------------------
-# Compact label used in selection menus: [readiness · difficulty · purpose]
-dots_eval_suffix() {
-  local type=${M[type]:-dots} diff=${M[difficulty]:-medium} ready=${M[readiness]:-partial} purp=${M[purpose]:-daily}
-  local first=${purp%%,*}
-  if [[ $type == dots ]]; then
-    printf '[%s · %s · %s]' "$ready" "$diff" "$first"
-  else
-    printf '[%s · %s · %s]' "$type" "$ready" "$diff"
-  fi
-}
-
-dots_eval_suffix_for_ref() {
-  local ref=$1 mf
-  [[ $ref =~ ^https?:// ]] && { printf '%s' ""; return 0; }
-  mf=$ref; [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
-  [[ -r $mf ]] || { printf '%s' ""; return 0; }
-  ( manifest_parse "$mf" 2>/dev/null && dots_eval_suffix ) || printf '%s' ""
-}
-
 dots_eval_validate() {
   local type=${M[type]:-} diff=${M[difficulty]:-} ready=${M[readiness]:-} purp=${M[purpose]:-}
   local tok
@@ -609,33 +590,143 @@ dots_prompt_custom() {
   printf '%s' "$f"
 }
 
+_dots_fit() {
+  local s=$1 max=$2
+  if (( ${#s} > max )); then
+    printf '%s' "${s:0:max-3}..."
+  else
+    printf '%s' "$s"
+  fi
+}
+
 dots_choose() {
   dots_load_registry
-  ui_clear
-  local -a labels=()
-  local i suffix
+  local i mf name type diff ready purpose purp name_str purpose_str
+  local n sel key rest choice
+  local -a row_name=() row_type=() row_diff=() row_ready=() row_purpose=() row_reg=() row_kind=()
+
   for ((i=0; i<${#REG_ID[@]}; i++)); do
-    suffix=$(dots_eval_suffix_for_ref "${REG_MANIFEST[i]}")
-    if [[ -n $suffix ]]; then
-      labels+=("${REG_NAME[i]}  (${REG_ID[i]}) $suffix")
-    else
-      labels+=("${REG_NAME[i]}  (${REG_ID[i]})")
+    mf=${REG_MANIFEST[i]}
+    name=${REG_NAME[i]}
+    type="remote"; diff="-"; ready="-"; purpose="-"
+    if [[ ! $mf =~ ^https?:// ]]; then
+      local tmpmf=$mf
+      [[ $tmpmf == /* ]] || tmpmf="$ROOT_DIR/$tmpmf"
+      if [[ -r $tmpmf ]] && manifest_parse "$tmpmf" 2>/dev/null; then
+        type=${M[type]:-dots}
+        diff=${M[difficulty]:-?}
+        ready=${M[readiness]:-?}
+        purpose=${M[purpose]:-?}
+      fi
     fi
+    row_name+=("$name"); row_type+=("$type"); row_diff+=("$diff")
+    row_ready+=("$ready"); row_purpose+=("$purpose")
+    row_reg+=("$i"); row_kind+=("dots")
   done
-  labels+=("Custom manifest / repo URL")
-  labels+=("Back")
-  ui_menu "Select a dots collection" "${labels[@]}" || return 1
-  if (( MENU_RESULT == ${#REG_ID[@]} )); then
+
+  row_name+=("Custom manifest / repo URL")
+  row_type+=(""); row_diff+=(""); row_ready+=(""); row_purpose+=("")
+  row_reg+=("-1"); row_kind+=("custom")
+
+  row_name+=("Back")
+  row_type+=(""); row_diff+=(""); row_ready+=(""); row_purpose+=("")
+  row_reg+=("-1"); row_kind+=("back")
+
+  n=${#row_name[@]}
+  sel=0
+
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    ui_title "Select a dots collection"
+    printf '  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
+    for ((i=0; i<n; i++)); do
+      if [[ ${row_kind[i]} == dots ]]; then
+        purp=${row_purpose[i]//,/, }
+        printf '  %2d)   %-28s  %-5s  %-7s  %-7s  %s\n' \
+          "$((i+1))" "${row_name[i]}" "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purp"
+      else
+        printf '  %2d)   %s\n' "$((i+1))" "${row_name[i]}"
+      fi
+    done
+    while true; do
+      printf 'Select [1-%d]: ' "$n" >&2
+      read -r choice || return 1
+      if [[ $choice =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= n )); then
+        sel=$((choice-1)); break
+      fi
+      warn "Invalid selection."
+    done
+  else
+    printf '\033[?25l'
+    printf '\033[s'
+    while true; do
+      ui_title "Select a dots collection"
+      ui_hr
+      printf '\n  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' \
+        "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
+      for ((i=0; i<n; i++)); do
+        if [[ ${row_kind[i]} == dots ]]; then
+          purp=${row_purpose[i]//,/, }
+          name_str=$(_dots_fit "${row_name[i]}" 28)
+          purpose_str=$(_dots_fit "$purp" 24)
+          if (( i == sel )); then
+            printf '  %s▶ %s%2d%s  %s%-28s%s  %-5s  %-7s  %-7s  %s\n' \
+              "$C_CYAN" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "$name_str" "$C_RESET" \
+              "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purpose_str"
+          else
+            printf '    %s%2d%s  %-28s  %-5s  %-7s  %-7s  %s\n' \
+              "$C_DIM" "$((i+1))" "$C_RESET" "$name_str" \
+              "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purpose_str"
+          fi
+        else
+          if (( i == sel )); then
+            printf '  %s▶ %s%2d%s  %s%s%s\n' \
+              "$C_CYAN" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "${row_name[i]}" "$C_RESET"
+          else
+            printf '    %s%2d%s  %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${row_name[i]}"
+          fi
+        fi
+      done
+      printf '\n%s  ↑/↓ or j/k • Enter: select • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
+      IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
+      case $key in
+        $'\e')
+          IFS= read -rsn2 -t 0.05 rest || rest=""
+          case $rest in
+            '[A') sel=$((sel-1)) ;;
+            '[B') sel=$((sel+1)) ;;
+          esac
+          ;;
+        k|K) sel=$((sel-1)) ;;
+        j|J) sel=$((sel+1)) ;;
+        q|Q) printf '\033[?25h'; return 1 ;;
+        ''|$'\n') break ;;
+        *)
+          if [[ $key =~ ^[1-9]$ ]]; then
+            choice=$((key-1))
+            if (( choice < n )); then sel=$choice; break; fi
+          fi
+          ;;
+      esac
+      (( sel < 0 )) && sel=$((n-1))
+      (( sel >= n )) && sel=0
+      printf '\033[u'
+      printf '\033[J'
+    done
+    printf '\033[?25h'
+  fi
+
+  if [[ ${row_kind[sel]} == custom ]]; then
     DOTS_SELECTED_ID="custom"
     DOTS_SELECTED_NAME="Custom"
     DOTS_SELECTED_MANIFEST=$(dots_prompt_custom) || return 1
     return 0
-  elif (( MENU_RESULT == ${#REG_ID[@]}+1 )); then
+  elif [[ ${row_kind[sel]} == back ]]; then
     return 1
   fi
-  DOTS_SELECTED_ID=${REG_ID[MENU_RESULT]}
-  DOTS_SELECTED_NAME=${REG_NAME[MENU_RESULT]}
-  DOTS_SELECTED_MANIFEST=${REG_MANIFEST[MENU_RESULT]}
+  i=${row_reg[sel]}
+  DOTS_SELECTED_ID=${REG_ID[i]}
+  DOTS_SELECTED_NAME=${REG_NAME[i]}
+  DOTS_SELECTED_MANIFEST=${REG_MANIFEST[i]}
   return 0
 }
 
