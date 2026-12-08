@@ -1,0 +1,9 @@
+id=ml4w
+name=ML4W dotfiles
+description=MyLinuxForWork (ML4W) Hyprland dotfiles'ı (kendi installer'ı ile)
+repo=https://github.com/mylinuxforwork/dotfiles
+branch=
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload

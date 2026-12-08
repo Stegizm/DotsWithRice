@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# DWR Launcher - duman testleri (sistemi değiştirmez)
+set -uo pipefail
+
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+fail=0
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+pass() { printf 'ok   %s\n' "$*"; }
+bad()  { printf 'FAIL %s\n' "$*"; fail=$((fail+1)); }
+
+printf '== bash -n ==\n'
+while IFS= read -r -d '' f; do
+  if bash -n "$f"; then pass "${f#"$ROOT"/}"; else bad "${f#"$ROOT"/}"; fi
+done < <(find "$ROOT" -type f \( -name '*.sh' -o -path "$ROOT/bin/*" \) -print0)
+
+printf '\n== self-test (izole XDG/HOME) ==\n'
+if HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
+   XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --self-test; then
+  pass "self-test"
+else
+  bad "self-test"
+fi
+
+printf '\n== manifest parser ==\n'
+(
+  export HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" XDG_DATA_HOME="$tmp/data"
+  ROOT_DIR="$ROOT"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/common.sh"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/state.sh"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/dots.sh"
+  manifest_parse "$ROOT/dots/manifests/example.manifest"
+  [[ ${M[id]} == example && ${M[install_mode]} == manifest && ${M[copy]} == *:* ]]
+) && pass "example manifest" || bad "example manifest"
+
+printf '\n== dots registry ==\n'
+(
+  ROOT_DIR="$ROOT"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/common.sh"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/state.sh"
+  # shellcheck source=/dev/null
+  source "$ROOT/lib/dots.sh"
+  dots_load_registry
+  ((${#REG_ID[@]} >= 1))
+) && pass "registry" || bad "registry"
+
+if (( fail )); then
+  printf '\n%d test başarısız.\n' "$fail"
+  exit 1
+fi
+printf '\nTüm duman testleri geçti.\n'

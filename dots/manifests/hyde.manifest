@@ -1,0 +1,9 @@
+id=hyde
+name=HyDE
+description=HyDE Project Hyprland ortamı (kendi installer'ı ile)
+repo=https://github.com/HyDE-Project/HyDE
+branch=
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload

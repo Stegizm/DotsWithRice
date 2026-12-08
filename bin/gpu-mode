@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# DWR Launcher - GPU mod değiştirici (envycontrol)
+if command -v dwr >/dev/null 2>&1; then
+  exec dwr --gpu "$@"
+fi
+echo "dwr komutu bulunamadı. Önce: ./launcher.sh --install-tools" >&2
+exit 1

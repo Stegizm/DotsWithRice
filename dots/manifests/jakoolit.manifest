@@ -1,0 +1,9 @@
+id=jakoolit
+name=JaKooLit Hyprland-Dots
+description=JaKooLit'in Hyprland dotfiles'ı (kendi installer'ı ile)
+repo=https://github.com/JaKooLit/Hyprland-Dots
+branch=
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload

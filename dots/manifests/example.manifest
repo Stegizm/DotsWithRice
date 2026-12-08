@@ -1,0 +1,12 @@
+id=example
+name=Örnek manifest (demo)
+description=Launcher'ı test etmek için zararsız örnek; paket kurmaz, ~/.config/dwr-demo/example.conf bırakır.
+repo=assets
+branch=
+install_mode=manifest
+packages=
+aur=
+multilib=no
+copy=hypr/example.conf:.config/dwr-demo/example.conf
+post=
+gpu_mode=offload

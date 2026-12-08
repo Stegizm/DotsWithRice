@@ -1,0 +1,9 @@
+id=end4
+name=end-4 dots-hyprland
+description=end-4'in Hyprland dots'u (kendi installer'ı ile)
+repo=https://github.com/end-4/dots-hyprland
+branch=
+install_mode=installer
+installer=install.sh
+multilib=yes
+gpu_mode=offload

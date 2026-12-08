@@ -1,0 +1,8 @@
+# DWR Launcher - yerel çalışma zamanı artıkları
+*.log
+logs/
+backups/
+tmp/
+.DS_Store
+*.swp
+*~

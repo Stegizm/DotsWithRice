@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# DWR Launcher - yedekleme ve geri yükleme
+
+# backup_begin <etiket> -> BACKUP_DIR ayarlar
+backup_begin() {
+  local label=${1:-manual}
+  mkdir -p "$BACKUP_ROOT"
+  BACKUP_DIR="$BACKUP_ROOT/$(date +%Y%m%d-%H%M%S)-$label"
+  mkdir -p "$BACKUP_DIR"
+  log "backup dir: $BACKUP_DIR"
+  printf '%s' "$BACKUP_DIR"
+}
+
+# Mutlak yolu yedek ağacındaki göreli yola çevirir.
+_backup_target() {
+  local p=$1
+  if [[ $p == "$HOME"/* ]]; then
+    printf '%s' "$BACKUP_DIR/home/${p#"$HOME"/}"
+  elif [[ $p == /* ]]; then
+    printf '%s' "$BACKUP_DIR/root/${p#/}"
+  else
+    printf '%s' "$BACKUP_DIR/rel/$p"
+  fi
+}
+
+backup_path() {
+  local p=$1 dest
+  [[ -e "$p" || -L "$p" ]] || return 0
+  [[ -n "$BACKUP_DIR" ]] || backup_begin manual >/dev/null
+  dest=$(_backup_target "$p")
+  mkdir -p "$(dirname "$dest")"
+  if (( DRY_RUN )); then
+    printf '%s\n' "${C_DIM}[dry-run] yedek:${C_RESET} $p -> $dest"
+    return 0
+  fi
+  cp -a "$p" "$dest"
+  log "backup: $p -> $dest"
+}
+
+# Verilen yedek dizinini geri yükler (varsayılan: en son yedek).
+restore_backup() {
+  local dir=${1:-}
+  if [[ -z $dir ]]; then
+    dir=$(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -1)
+  fi
+  [[ -n $dir && -d $dir ]] || die "Geri yüklenecek yedek bulunamadı."
+  info "Yedek geri yükleniyor: $dir"
+  if [[ -d $dir/home ]]; then
+    run cp -a "$dir/home/." "$HOME/"
+  fi
+  if [[ -d $dir/root ]]; then
+    if (( DRY_RUN )); then
+      printf '%s\n' "${C_DIM}[dry-run][sudo]${C_RESET} cp -a $dir/root/. /"
+    else
+      as_root cp -a "$dir/root/." /
+    fi
+  fi
+  ok "Geri yükleme tamamlandı: $dir"
+}
+
+backup_list() {
+  find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort
+}

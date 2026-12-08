@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# DWR Launcher - bir komutu NVIDIA dGPU'ya offload ederek çalıştırır.
+# Kullanım: game-run <komut> [arg...]
+# Steam başlatma seçeneği: game-run %command%
+
+if (($# == 0)); then
+  echo "Kullanım: game-run <komut> [arg...]" >&2
+  echo "Steam: game-run %command%" >&2
+  exit 1
+fi
+
+prev_profile=""
+if command -v powerprofilesctl >/dev/null 2>&1; then
+  prev_profile=$(powerprofilesctl get 2>/dev/null || true)
+  powerprofilesctl set performance >/dev/null 2>&1 || true
+fi
+
+restore_profile() {
+  if [[ -n $prev_profile ]] && command -v powerprofilesctl >/dev/null 2>&1; then
+    powerprofilesctl set "$prev_profile" >/dev/null 2>&1 || true
+  fi
+}
+trap restore_profile EXIT INT TERM
+
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export __VK_LAYER_NV_optimus=NVIDIA_only
+# DXVK/Vulkan'un doğru cihazı seçmesi için (opsiyonel, sorun çıkarsa kaldır):
+# export DXVK_FILTER_DEVICE_NAME="NVIDIA"
+
+"$@"
+rc=$?
+restore_profile
+trap - EXIT INT TERM
+exit "$rc"
