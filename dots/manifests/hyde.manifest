@@ -1,6 +1,6 @@
 id=hyde
 name=HyDE
-description=HyDE Project Hyprland environment (via its own installer)
+description=HyDE: a large, theme-driven Hyprland environment with widgets, dynamic wallpapers and many optional apps.
 repo=https://github.com/HyDE-Project/HyDE
 branch=
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,theming,media
 readiness=ready
-notes=Large themed environment; installer handles dependencies
+includes=Hyprland config, Waybar, widgets, themes, wallpapers, launchers and many optional apps
+expect=HyDE installs a large package set from the official repos and the AUR and overwrites the relevant files in ~/.config. The installer is interactive and lets you pick themes and optional applications. You get a heavily themed desktop with a theme switcher. Some features depend on optional packages you may need to add; no login manager is included.
+notes=Large install; can take a while.

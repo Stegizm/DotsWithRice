@@ -1,6 +1,6 @@
 id=ml4w
 name=ML4W dotfiles
-description=MyLinuxForWork (ML4W) Hyprland dotfiles (via its own installer)
+description=The ML4W OS dotfiles: a polished, beginner-friendly Hyprland desktop by Stephan Raabe.
 repo=https://github.com/mylinuxforwork/dotfiles
 branch=
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=easy
 purpose=daily,beginner,productivity
 readiness=ready
-notes=Beginner-friendly full desktop setup
+includes=Hyprland config, Waybar, launcher, hyprlock, wallpapers, theming, helper scripts and an updater
+expect=The installer guides you through the setup, installs the required packages and copies the configuration into your home directory. It is one of the most turnkey options and aims for a working desktop with minimal manual work. Some optional components and themes are selected during the install. A login manager is installed only if you choose it.
+notes=Best all-round choice for newcomers.

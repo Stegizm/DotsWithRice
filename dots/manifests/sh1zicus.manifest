@@ -1,6 +1,6 @@
 id=sh1zicus
 name=sh1zicus dots-hyprland
-description=Quickshell-based fork of end-4 dots with a setup script
+description=A Quickshell-based fork of the end-4 dots with a setup script and git submodules.
 repo=https://github.com/sh1zicus/dots-hyprland
 branch=main
 install_mode=installer
@@ -14,4 +14,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,quickshell,theming
 readiness=partial
-notes=Fork of end-4; requires git submodules
+includes=Hyprland config, the Quickshell (illogical-impulse) shell, widgets, theming and app configs
+expect=The setup script must be run as 'setup install' and it pulls additional git submodules before copying configuration into ~/.config. Expect an experience close to end-4 with a Quickshell shell. Because it is a small fork, some components may lag behind upstream. No login manager is installed.
+notes=Fork of end-4; requires submodules.

@@ -22,6 +22,20 @@ ui_header() {
 
 ui_title() { printf '%s\n\n' "${C_CYAN}${C_BOLD}$*${C_RESET}"; }
 
+# Wrap a paragraph to the terminal width and indent each line.
+# Usage: _wrap <text> [indent] [max_width]
+_wrap() {
+  local text=$1 indent=${2:-"    "} width=${3:-76} cols
+  [[ -n $text ]] || return 0
+  if [[ -t 1 ]] && have tput; then
+    cols=$(tput cols 2>/dev/null || echo 0)
+    if [[ $cols =~ ^[0-9]+$ ]] && (( cols > 24 && cols - 4 < width )); then
+      width=$((cols - 4))
+    fi
+  fi
+  printf '%s' "$text" | fold -s -w "$width" | sed "s/^/${indent}/"
+}
+
 ui_info()   { info "$*"; }
 ui_warn()   { warn "$*"; }
 ui_ok()     { ok "$*"; }

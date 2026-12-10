@@ -1,6 +1,6 @@
 id=christitus
 name=Chris Titus Hyprland
-description=Arch Hyprland installer and configuration by Chris Titus Tech (via set-hypr.sh)
+description=A minimal, no-frills Hyprland installer and base configuration from Chris Titus Tech.
 repo=https://github.com/ChrisTitusTech/hyprland-titus
 branch=main
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=easy
 purpose=minimal,beginner,keyboard
 readiness=partial
-notes=Minimal base installer; some manual tuning may be needed
+includes=Hyprland config, Waybar, Rofi/Wofi, Kitty, basic keybinds and a small set of utilities
+expect=The script installs a compact base of packages and copies a simple configuration into ~/.config. It is intended for a fresh system and leaves the desktop mostly plain, so expect to add themes and extra apps yourself. There is limited error handling and few prompts. No login manager is installed.
+notes=Minimal base; manual tuning expected.

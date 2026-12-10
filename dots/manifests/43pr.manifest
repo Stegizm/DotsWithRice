@@ -1,6 +1,6 @@
 id=43pr
 name=43PR dotfiles
-description=Hyprland + Quickshell setup for Arch-based distributions (via install.sh)
+description=A modern Hyprland and Quickshell setup for Arch-based distributions that symlinks the repo into ~/.config.
 repo=https://github.com/43PR/dotfiles
 branch=main
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=medium
 purpose=daily,productivity,quickshell
 readiness=ready
-notes=Hyprland + Quickshell; symlinked configuration
+includes=Hyprland config, Quickshell shell, Waybar, launcher, terminal theming and package lists
+expect=The installer splits a package list into official-repo and AUR packages and installs each with the right tool. It symlinks this repository's configuration into ~/.config instead of copying it, so edits affect the repo directly. A missing package does not abort the whole install; a summary is shown at the end. No login manager is installed.
+notes=Symlinked config; keep the repo in place.

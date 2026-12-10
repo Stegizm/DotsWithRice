@@ -1,6 +1,6 @@
 id=end4
 name=end-4 dots-hyprland
-description=end-4's Hyprland dots (via its own installer)
+description=Feature-rich, usability-first Hyprland dots built around Quickshell and a large set of themed apps.
 repo=https://github.com/end-4/dots-hyprland
 branch=
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,daily,quickshell
 readiness=ready
-notes=Feature-rich Hyprland dots; interactive installer
+includes=Hyprland config, Quickshell shell and widgets, launcher, terminal theming, wallpapers, fonts and many app configs
+expect=The upstream installer asks several questions about optional components before it writes files. It installs most packages from the official repos and the AUR, then copies configuration into ~/.config. No login manager is installed, so start Hyprland from a TTY or add your own. A reboot is recommended when the script finishes.
+notes=Third-party installer; review the prompts before continuing.

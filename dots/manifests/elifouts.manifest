@@ -1,6 +1,6 @@
 id=elifouts
 name=elifouts Dotfiles
-description=Hyprland dotfiles for Arch with an interactive installer (via InstallScripts/install.sh)
+description=Hyprland dotfiles for Arch with an interactive installer offering full and standalone component installs.
 repo=https://github.com/elifouts/Dotfiles
 branch=main
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,daily,theming
 readiness=ready
-notes=Interactive installer with full and standalone options
+includes=Hyprland config, Waybar or Quickshell bars, Kitty, themes and optional app configs
+expect=The installer shows a menu: full install, a standalone bar, or standalone extras. It installs the needed packages and copies configuration into ~/.config with backups. Choose the full option for a complete desktop, or the standalone options to add a single component to an existing setup. No login manager is installed.
+notes=Good for partial installs too.

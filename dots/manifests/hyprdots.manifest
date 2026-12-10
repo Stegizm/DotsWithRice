@@ -1,6 +1,6 @@
 id=hyprdots
 name=Hyprdots (Prasanth)
-description=Aesthetic, dynamic and minimal Hyprland dots for Arch (via Scripts/install.sh)
+description=Aesthetic, minimal and dynamic Hyprland dots for Arch, the original project that HyDE later forked.
 repo=https://github.com/prasanthrangan/hyprdots
 branch=main
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,minimal,theming
 readiness=ready
-notes=Aesthetic, minimal dots; interactive installer
+includes=Hyprland config, Waybar, Rofi/Wofi launcher, Kitty, theming, wallpapers and a theme selector
+expect=The installer runs a guided interactive setup and installs packages from the official repos and the AUR. It backs up and replaces existing configuration files in ~/.config. When it finishes you get a themed, ready-to-use desktop. No login manager is installed; start Hyprland manually or add one.
+notes=Interactive installer; read the prompts.

@@ -61,10 +61,10 @@ else
 fi
 info_out=$(HOME="$tmp/home" XDG_STATE_HOME="$tmp/state" XDG_CONFIG_HOME="$tmp/config" \
   XDG_DATA_HOME="$tmp/data" "$ROOT/launcher.sh" --info example)
-if [[ $info_out == *Readiness* ]]; then
-  pass "info evaluation"
+if [[ $info_out == *Readiness* && $info_out == *Includes* && $info_out == *'After install'* ]]; then
+  pass "info evaluation and details"
 else
-  bad "info evaluation"
+  bad "info evaluation and details"
 fi
 
 if (( fail )); then

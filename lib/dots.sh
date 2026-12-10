@@ -76,9 +76,19 @@ manifest_preview() {
   ui_header
   ui_title "Installation preview"
   purp=${M[purpose]:-daily}; purp=${purp//,/, }
+  printf '  %s%s%s\n' "$C_BOLD" "${M[name]:-$id}" "$C_RESET"
+  printf '  %s\n\n' "${M[description]:-No description}"
+  if [[ -n ${M[includes]:-} ]]; then
+    printf '  %sIncludes:%s\n' "$C_CYAN" "$C_RESET"
+    _wrap "${M[includes]}"
+    printf '\n'
+  fi
+  if [[ -n ${M[expect]:-} ]]; then
+    printf '  %sAfter install:%s\n' "$C_CYAN" "$C_RESET"
+    _wrap "${M[expect]}"
+    printf '\n'
+  fi
   printf '  ID          : %s\n' "$id"
-  printf '  Name        : %s\n' "${M[name]:-$id}"
-  printf '  Description : %s\n' "${M[description]:-}"
   printf '  Type        : %s\n' "${M[type]:-dots}"
   printf '  Difficulty  : %s\n' "${M[difficulty]:-medium}"
   printf '  Purpose     : %s\n' "$purp"
@@ -789,8 +799,13 @@ dots_show_info() {
   ui_title "Dots information"
   purp=${M[purpose]:-daily}; purp=${purp//,/, }
   printf '  %s%s%s\n' "$C_BOLD" "${M[name]:-$id}" "$C_RESET"
-  printf '  %s\n' "${M[description]:-No description}"
-  [[ -n ${M[notes]:-} ]] && printf '  %s\n' "${M[notes]}"
+  printf '  %s\n\n' "${M[description]:-No description}"
+  printf '  %sIncludes:%s\n' "$C_CYAN" "$C_RESET"
+  _wrap "${M[includes]:-none}"
+  printf '\n  %sAfter install:%s\n' "$C_CYAN" "$C_RESET"
+  _wrap "${M[expect]:-none}"
+  printf '\n  %sNotes:%s\n' "$C_CYAN" "$C_RESET"
+  _wrap "${M[notes]:-none}"
   printf '\n'
   printf '  ID          : %s\n' "$id"
   printf '  Type        : %s\n' "${M[type]:-dots}"

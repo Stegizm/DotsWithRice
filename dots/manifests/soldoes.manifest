@@ -1,6 +1,6 @@
 id=soldoes
 name=SolDoesTech Hyprland
-description=Quick Hyprland setup for a fresh Arch system by SolDoesTech (via set-hypr)
+description=A quick Hyprland setup script for a fresh Arch system by SolDoesTech.
 repo=https://github.com/SolDoesTech/hyprland
 branch=main
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=easy
 purpose=minimal,beginner,low-resource
 readiness=partial
-notes=Quick fresh-system setup; limited error handling
+includes=Hyprland config, Waybar, Wofi, Kitty, hyprlock/swaylock, Mako and basic utilities
+expect=The script installs a fixed set of packages with little error checking and copies configuration into ~/.config. It is designed for a clean, fresh system, so running it on an existing setup may overwrite files. There are almost no prompts; review the script first if you care about what it changes. No login manager is installed.
+notes=Fresh-system oriented; review first.

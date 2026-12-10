@@ -1,6 +1,6 @@
 id=example
 name=Example manifest (demo)
-description=Harmless example for testing the launcher; installs no packages and writes ~/.config/dwr-demo/example.conf.
+description=A harmless demo entry used to test the launcher without touching your real desktop.
 repo=assets
 branch=
 install_mode=manifest
@@ -14,4 +14,6 @@ type=dots
 difficulty=easy
 purpose=minimal
 readiness=ready
-notes=Demo entry; installs no packages
+includes=A single example configuration file under ~/.config/dwr-demo/
+expect=Nothing is installed from the repositories. The launcher only copies one small example file so you can verify the install, switch and uninstall flow safely. Use it to try presets, backups and rollback. Remove it afterwards with the normal uninstall option.
+notes=Demo only; installs no packages.

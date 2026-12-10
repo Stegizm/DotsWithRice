@@ -313,10 +313,10 @@ self_test() {
         local mf="${REG_MANIFEST[i]}"
         [[ $mf == /* ]] || mf="$ROOT_DIR/$mf"
         if [[ -r $mf ]]; then
-          if ( manifest_parse "$mf" && [[ -n ${M[id]:-} && -n ${M[name]:-} ]] && dots_eval_validate ); then
-            printf 'ok   %-12s manifest + evaluation\n' "$id"
+          if ( manifest_parse "$mf" && [[ -n ${M[id]:-} && -n ${M[name]:-} ]] && dots_eval_validate && [[ -n ${M[includes]:-} && -n ${M[expect]:-} ]] ); then
+            printf 'ok   %-12s manifest + details\n' "$id"
           else
-            printf 'FAIL %-12s manifest/evaluation invalid\n' "$id"; rc=1
+            printf 'FAIL %-12s manifest/evaluation/details invalid\n' "$id"; rc=1
           fi
         else
           printf 'FAIL %-10s manifest missing: %s\n' "$id" "$mf"; rc=1

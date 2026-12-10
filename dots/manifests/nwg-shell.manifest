@@ -1,6 +1,6 @@
 id=nwg-shell
 name=nwg-shell
-description=GTK3 shell and meta installer for sway and Hyprland
+description=nwg-shell: a GTK3 shell and meta package that also works with Hyprland, installed from the official repos.
 repo=https://github.com/nwg-piotr/nwg-shell
 branch=main
 install_mode=command
@@ -13,4 +13,6 @@ type=meta
 difficulty=easy
 purpose=daily,accessibility,productivity
 readiness=ready
-notes=Official extra meta package; copies default configs with --all
+includes=nwg-panel, nwg-drawer, nwg-dock-hyprland, nwg-look, nwg-displays, swaync, gtklock and default configuration files
+expect=The launcher installs the nwg-shell meta package plus Hyprland and the Hyprland dock, then runs 'nwg-shell-installer --all' to copy the default configuration into ~/.config. The packages come from the official repos, so they are stable and easy to update. The shell is keyboard- and accessibility-friendly and works on sway and Hyprland. Log out and back in, or reboot, to see it.
+notes=Official repos; sway and Hyprland.

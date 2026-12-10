@@ -1,6 +1,6 @@
 id=colorshell
 name=Colorshell
-description=Colorful AGS/GTK4 shell for Hyprland (shell only)
+description=Colorshell: a colourful AGS/GTK4 shell for Hyprland. This is a shell component, not a full desktop.
 repo=https://github.com/retrozinndev/colorshell
 branch=main
 install_mode=installer
@@ -12,4 +12,6 @@ type=shell
 difficulty=medium
 purpose=shell,theming,aesthetic
 readiness=partial
-notes=Shell only; integrate it with your existing Hyprland configuration
+includes=GTK4/AGS shell, bar/panel, launcher and desktop widgets
+expect=The install script builds and installs Colorshell into your user directories and adds a desktop entry. It does not install Hyprland or a full dotfiles set, so you must already run Hyprland and wire the shell into your configuration. You will likely need a startup rule or keybind to launch it. Expect some manual integration after the install.
+notes=Shell only; an existing Hyprland setup is required.

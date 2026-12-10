@@ -1,6 +1,6 @@
 id=caelestia
 name=Caelestia
-description=Material You style Hyprland dots with the Caelestia shell
+description=Material You-style Hyprland dots that include the Caelestia shell and are installed through the caelestia CLI.
 repo=https://github.com/caelestia-dots/caelestia
 branch=main
 install_mode=command
@@ -13,4 +13,6 @@ type=dots
 difficulty=medium
 purpose=aesthetic,material-you,quickshell
 readiness=ready
-notes=CLI based install via AUR caelestia-cli; no login manager included
+includes=Hyprland config, the Caelestia/Quickshell shell, Material You colour generation, app themes and the caelestia CLI
+expect=The launcher installs the caelestia-cli AUR package and then runs 'caelestia install', which installs the shell and dotfiles and generates a colour scheme. Because everything is managed by the CLI, updates and customisation go through 'caelestia' commands instead of editing files by hand. No login manager is included and a reboot is recommended. The shell starts with your Hyprland session.
+notes=CLI-managed; includes the Caelestia shell.

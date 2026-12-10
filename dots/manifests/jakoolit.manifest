@@ -1,6 +1,6 @@
 id=jakoolit
 name=JaKooLit Hyprland-Dots
-description=JaKooLit's Hyprland dotfiles (via its own installer)
+description=JaKooLit's distro-friendly Hyprland dotfiles with an interactive installer and many themes.
 repo=https://github.com/JaKooLit/Hyprland-Dots
 branch=
 install_mode=installer
@@ -11,4 +11,6 @@ type=dots
 difficulty=easy
 purpose=daily,theming,beginner
 readiness=ready
-notes=Distro-friendly installer
+includes=Hyprland config, Waybar, Rofi, Kitty, hyprlock, theming and multiple colour schemes
+expect=The installer detects your distro and GPU, then asks which components and optional apps to install. Packages come from the official repos and the AUR. Your existing configuration is backed up before files are copied into ~/.config. The result is a complete themed desktop; no login manager is installed by default.
+notes=Interactive; choose components carefully.

@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-alpha-orange)
-![version](https://img.shields.io/badge/version-0.1.4-blue)
+![version](https://img.shields.io/badge/version-0.1.5-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -27,6 +27,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Usage](#usage)
 - [Installation presets](#installation-presets)
 - [Bundled dots collections](#bundled-dots-collections)
+- [Collection details](#collection-details)
 - [How it works](#how-it-works)
 - [Switching dots and ownership](#switching-dots-and-ownership)
 - [Manifest format](#manifest-format)
@@ -227,6 +228,118 @@ which is useful for testing the launcher safely.
 
 ---
 
+## Collection details
+
+The same information is available in the terminal with `./launcher.sh --info <id>`
+or by pressing `i` on a highlighted entry in the dots selector.
+
+### end4 — end-4 dots-hyprland
+Feature-rich, usability-first Hyprland dots built around Quickshell and a large set of themed apps.
+
+- **Includes:** Hyprland config, Quickshell shell and widgets, launcher, terminal theming, wallpapers, fonts and many app configs.
+- **After install:** The upstream installer asks several questions about optional components before it writes files. It installs most packages from the official repos and the AUR, then copies configuration into `~/.config`. No login manager is installed, so start Hyprland from a TTY or add your own. A reboot is recommended when the script finishes.
+- **Notes:** Third-party installer; review the prompts before continuing.
+
+### hyprdots — Hyprdots (Prasanth)
+Aesthetic, minimal and dynamic Hyprland dots for Arch, the original project that HyDE later forked.
+
+- **Includes:** Hyprland config, Waybar, Rofi/Wofi launcher, Kitty, theming, wallpapers and a theme selector.
+- **After install:** The installer runs a guided interactive setup and installs packages from the official repos and the AUR. It backs up and replaces existing configuration files in `~/.config`. When it finishes you get a themed, ready-to-use desktop. No login manager is installed; start Hyprland manually or add one.
+- **Notes:** Interactive installer; read the prompts.
+
+### ml4w — ML4W dotfiles
+The ML4W OS dotfiles: a polished, beginner-friendly Hyprland desktop by Stephan Raabe.
+
+- **Includes:** Hyprland config, Waybar, launcher, hyprlock, wallpapers, theming, helper scripts and an updater.
+- **After install:** The installer guides you through the setup, installs the required packages and copies the configuration into your home directory. It is one of the most turnkey options and aims for a working desktop with minimal manual work. Some optional components and themes are selected during the install. A login manager is installed only if you choose it.
+- **Notes:** Best all-round choice for newcomers.
+
+### jakoolit — JaKooLit Hyprland-Dots
+JaKooLit's distro-friendly Hyprland dotfiles with an interactive installer and many themes.
+
+- **Includes:** Hyprland config, Waybar, Rofi, Kitty, hyprlock, theming and multiple colour schemes.
+- **After install:** The installer detects your distro and GPU, then asks which components and optional apps to install. Packages come from the official repos and the AUR. Your existing configuration is backed up before files are copied into `~/.config`. The result is a complete themed desktop; no login manager is installed by default.
+- **Notes:** Interactive; choose components carefully.
+
+### hyde — HyDE
+HyDE: a large, theme-driven Hyprland environment with widgets, dynamic wallpapers and many optional apps.
+
+- **Includes:** Hyprland config, Waybar, widgets, themes, wallpapers, launchers and many optional apps.
+- **After install:** HyDE installs a large package set from the official repos and the AUR and overwrites the relevant files in `~/.config`. The installer is interactive and lets you pick themes and optional applications. You get a heavily themed desktop with a theme switcher. Some features depend on optional packages you may need to add; no login manager is included.
+- **Notes:** Large install; can take a while.
+
+### elifouts — elifouts Dotfiles
+Hyprland dotfiles for Arch with an interactive installer offering full and standalone component installs.
+
+- **Includes:** Hyprland config, Waybar or Quickshell bars, Kitty, themes and optional app configs.
+- **After install:** The installer shows a menu: full install, a standalone bar, or standalone extras. It installs the needed packages and copies configuration into `~/.config` with backups. Choose the full option for a complete desktop, or the standalone options to add a single component to an existing setup. No login manager is installed.
+- **Notes:** Good for partial installs too.
+
+### 43pr — 43PR dotfiles
+A modern Hyprland and Quickshell setup for Arch-based distributions that symlinks the repo into `~/.config`.
+
+- **Includes:** Hyprland config, Quickshell shell, Waybar, launcher, terminal theming and package lists.
+- **After install:** The installer splits a package list into official-repo and AUR packages and installs each with the right tool. It symlinks this repository's configuration into `~/.config` instead of copying it, so edits affect the repo directly. A missing package does not abort the whole install; a summary is shown at the end. No login manager is installed.
+- **Notes:** Symlinked config; keep the repo in place.
+
+### christitus — Chris Titus Hyprland
+A minimal, no-frills Hyprland installer and base configuration from Chris Titus Tech.
+
+- **Includes:** Hyprland config, Waybar, Rofi/Wofi, Kitty, basic keybinds and a small set of utilities.
+- **After install:** The script installs a compact base of packages and copies a simple configuration into `~/.config`. It is intended for a fresh system and leaves the desktop mostly plain, so expect to add themes and extra apps yourself. There is limited error handling and few prompts. No login manager is installed.
+- **Notes:** Minimal base; manual tuning expected.
+
+### soldoes — SolDoesTech Hyprland
+A quick Hyprland setup script for a fresh Arch system by SolDoesTech.
+
+- **Includes:** Hyprland config, Waybar, Wofi, Kitty, hyprlock/swaylock, Mako and basic utilities.
+- **After install:** The script installs a fixed set of packages with little error checking and copies configuration into `~/.config`. It is designed for a clean, fresh system, so running it on an existing setup may overwrite files. There are almost no prompts; review the script first if you care about what it changes. No login manager is installed.
+- **Notes:** Fresh-system oriented; review first.
+
+### caelestia — Caelestia
+Material You-style Hyprland dots that include the Caelestia shell and are installed through the caelestia CLI.
+
+- **Includes:** Hyprland config, the Caelestia/Quickshell shell, Material You colour generation, app themes and the caelestia CLI.
+- **After install:** The launcher installs the `caelestia-cli` AUR package and then runs `caelestia install`, which installs the shell and dotfiles and generates a colour scheme. Because everything is managed by the CLI, updates and customisation go through `caelestia` commands instead of editing files by hand. No login manager is included and a reboot is recommended. The shell starts with your Hyprland session.
+- **Notes:** CLI-managed; includes the Caelestia shell.
+
+### archeclipse — ArchEclipse
+ArchEclipse: a polished, performance-focused Arch + Hyprland + Quickshell desktop with a one-command installer.
+
+- **Includes:** Hyprland config, Quickshell widgets, theming, scripts for screenshots, recording, clipboard, wallpapers and an updater.
+- **After install:** The Python installer clones the configuration into `~/.config`, installs the required packages automatically and sets up helper scripts. It is one of the easiest options: answer a few prompts and you get a themed, daily-drivable desktop. The same installer can update an existing ArchEclipse install later. No login manager is installed by default.
+- **Notes:** Python installer; auto-installs dependencies.
+
+### sh1zicus — sh1zicus dots-hyprland
+A Quickshell-based fork of the end-4 dots with a setup script and git submodules.
+
+- **Includes:** Hyprland config, the Quickshell (illogical-impulse) shell, widgets, theming and app configs.
+- **After install:** The setup script must be run as `setup install` and it pulls additional git submodules before copying configuration into `~/.config`. Expect an experience close to end-4 with a Quickshell shell. Because it is a small fork, some components may lag behind upstream. No login manager is installed.
+- **Notes:** Fork of end-4; requires submodules.
+
+### colorshell — Colorshell
+Colorshell: a colourful AGS/GTK4 shell for Hyprland. This is a shell component, not a full desktop.
+
+- **Includes:** GTK4/AGS shell, bar/panel, launcher and desktop widgets.
+- **After install:** The install script builds and installs Colorshell into your user directories and adds a desktop entry. It does not install Hyprland or a full dotfiles set, so you must already run Hyprland and wire the shell into your configuration. You will likely need a startup rule or keybind to launch it. Expect some manual integration after the install.
+- **Notes:** Shell only; an existing Hyprland setup is required.
+
+### nwg-shell — nwg-shell
+nwg-shell: a GTK3 shell and meta package that also works with Hyprland, installed from the official repos.
+
+- **Includes:** nwg-panel, nwg-drawer, nwg-dock-hyprland, nwg-look, nwg-displays, swaync, gtklock and default configuration files.
+- **After install:** The launcher installs the nwg-shell meta package plus Hyprland and the Hyprland dock, then runs `nwg-shell-installer --all` to copy the default configuration into `~/.config`. The packages come from the official repos, so they are stable and easy to update. The shell is keyboard- and accessibility-friendly and works on sway and Hyprland. Log out and back in, or reboot, to see it.
+- **Notes:** Official repos; sway and Hyprland.
+
+### example — Example manifest (demo)
+A harmless demo entry used to test the launcher without touching your real desktop.
+
+- **Includes:** A single example configuration file under `~/.config/dwr-demo/`.
+- **After install:** Nothing is installed from the repositories. The launcher only copies one small example file so you can verify the install, switch and uninstall flow safely. Use it to try presets, backups and rollback. Remove it afterwards with the normal uninstall option.
+- **Notes:** Demo only; installs no packages.
+
+---
+
 ## How it works
 
 ```text
@@ -293,6 +406,8 @@ type=dots                       # dots | shell | meta
 difficulty=medium               # easy | medium | hard
 purpose=aesthetic,daily         # comma-separated
 readiness=ready                 # ready | partial | manual
+includes=Hyprland, Waybar, Kitty, theming
+expect=What the installer does and what you should expect afterwards.
 notes=Short human-readable note
 ```
 
@@ -327,6 +442,8 @@ command=caelestia install
 | `difficulty` | `easy`, `medium`, or `hard` |
 | `purpose` | Comma-separated: `daily`, `gaming`, `developer`, `minimal`, `aesthetic`, `performance`, `productivity`, `media`, `shell`, `accessibility`, `keyboard`, `laptop`, `theming`, `low-resource`, `quickshell`, `material-you`, `beginner`, `wayland` |
 | `readiness` | `ready`, `partial`, or `manual` |
+| `includes` | What the dots ships with (bar, launcher, terminal, themes, ...) |
+| `expect` | What the installer does and what to expect after the install |
 | `notes` | Short human-readable note |
 | `installer` | Installer path inside the repo (installer mode) |
 | `interpreter` | `bash` or `python3` (installer mode) |

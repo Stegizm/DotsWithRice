@@ -1,6 +1,6 @@
 id=archeclipse
 name=ArchEclipse
-description=Polished Arch + Hyprland + Quickshell dotfiles with a one-command installer
+description=ArchEclipse: a polished, performance-focused Arch + Hyprland + Quickshell desktop with a one-command installer.
 repo=https://github.com/AymanLyesri/ArchEclipse
 branch=master
 install_mode=installer
@@ -13,4 +13,6 @@ type=dots
 difficulty=easy
 purpose=daily,performance,theming
 readiness=ready
-notes=Python one-command installer; dependencies are installed automatically
+includes=Hyprland config, Quickshell widgets, theming, scripts for screenshots, recording, clipboard, wallpapers and an updater
+expect=The Python installer clones the configuration into ~/.config, installs the required packages automatically and sets up helper scripts. It is one of the easiest options: answer a few prompts and you get a themed, daily-drivable desktop. The same installer can update an existing ArchEclipse install later. No login manager is installed by default.
+notes=Python installer; auto-installs dependencies.
