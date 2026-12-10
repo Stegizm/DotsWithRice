@@ -8,8 +8,8 @@
 
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
-![status](https://img.shields.io/badge/status-alpha-orange)
-![version](https://img.shields.io/badge/version-0.1.5-blue)
+![status](https://img.shields.io/badge/status-beta-green)
+![version](https://img.shields.io/badge/version-0.2.0-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -28,6 +28,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Installation presets](#installation-presets)
 - [Bundled dots collections](#bundled-dots-collections)
 - [Collection details](#collection-details)
+- [Plugins & QoL](#plugins--qol)
 - [How it works](#how-it-works)
 - [Switching dots and ownership](#switching-dots-and-ownership)
 - [Manifest format](#manifest-format)
@@ -51,8 +52,8 @@ files, a login manager if needed, and hybrid GPU power management.
 It is designed to be re-runnable: you can switch from one dots collection to
 another without losing your own files, and every destructive step is backed up.
 
-> Early-stage (alpha). Curated dots currently use their upstream installers;
-> the manifest-based installer is the extensible path for verified collections.
+> Beta. Curated dots currently use their upstream installers; the manifest-based
+> installer is the extensible path for verified collections.
 
 ---
 
@@ -61,6 +62,8 @@ another without losing your own files, and every destructive step is backed up.
 - **Pure Bash + ANSI UI** — no `gum`, `whiptail`, or `fzf` dependency.
 - **Install / switch / uninstall** — full lifecycle from one menu.
 - **Preset-driven installs** — Minimal, Daily driver, Gaming, Developer, All-in-one, or Custom.
+- **Hyprland plugins & QoL** — `hyprpm` plugin build/enable plus a multi-select
+  quality-of-life package installer under the **Plugins & QoL** menu.
 - **Ownership tracking** — only files placed by the launcher are removed on switch;
   your own files are preserved.
 - **Hybrid GPU support** — desktop on the iGPU, games on the NVIDIA dGPU via PRIME
@@ -125,6 +128,7 @@ Install dots
 Switch dots - remove current, install new
 Uninstall dots - clean the current setup
 GPU / power settings - offload, full mode, diagnostics
+Plugins & QoL - hyprpm plugins and quality-of-life packages
 Status and diagnostics - system summary
 Settings - default behavior
 Exit
@@ -179,6 +183,11 @@ Example:
 ./launcher.sh --install end4 --preset all-in-one
 ./launcher.sh --install end4 --preset minimal --dry-run
 ```
+
+All presets except **Minimal** silently install `hyprpm` (which pulls Hyprland)
+and build the official plugin repository; nothing is printed in the TUI. The
+minimal preset stays dots-only. QoL packages are never installed by presets —
+use the Plugins & QoL menu instead.
 
 The GPU mode is chosen separately (GPU/power menu or `--gpu`). A manifest can
 suggest a default with `gpu_mode=offload|nvidia`.
@@ -337,6 +346,41 @@ A harmless demo entry used to test the launcher without touching your real deskt
 - **Includes:** A single example configuration file under `~/.config/dwr-demo/`.
 - **After install:** Nothing is installed from the repositories. The launcher only copies one small example file so you can verify the install, switch and uninstall flow safely. Use it to try presets, backups and rollback. Remove it afterwards with the normal uninstall option.
 - **Notes:** Demo only; installs no packages.
+
+---
+
+## Plugins & QoL
+
+Open **Plugins & QoL** from the main menu.
+
+### Official Hyprland plugins
+
+- **Build/refresh** installs `hyprpm` (which pulls Hyprland and build tools) and
+  builds `borders-plus-plus`, `csgo-vulkan-fix`, `hyprbars`, and `hyprfocus`
+  from `hyprwm/hyprland-plugins` using system headers.
+- **Enable** requires a running Hyprland session. Pick plugins from a
+  multi-select list; the launcher runs `hyprpm enable ...` and `hyprpm reload`.
+- Presets other than **Minimal** build these plugins silently in the background;
+  the TUI prints nothing about it.
+
+### QoL packages
+
+Install quality-of-life packages after setup from
+**Plugins & QoL → Install QoL packages**. Pick a category, then toggle packages
+with `Space` and confirm with `Enter`.
+
+| Category | Packages |
+|----------|----------|
+| Portals & clipboard | `xdg-desktop-portal-hyprland`, `xdg-desktop-portal-gtk`, `wl-clipboard`, `cliphist` |
+| Screenshots & recording | `grim`, `slurp`, `hyprshot`, `satty`, `wf-recorder`, `gpu-screen-recorder` |
+| Lock, idle & wallpaper | `hyprlock`, `hypridle`, `hyprpaper` |
+| Colour & display | `hyprpicker`, `hyprsunset`, `brightnessctl` |
+| Audio & media | `playerctl`, `pamixer`, `pavucontrol` |
+| System integration | `hyprpolkitagent`, `upower`, `network-manager-applet`, `blueman`, `swayosd` |
+| Wayland & utilities | `qt5-wayland`, `qt6-wayland`, `xdg-utils`, `nwg-look` |
+
+Bars, launchers, and notification daemons are intentionally not included because
+dots collections usually ship their own.
 
 ---
 
@@ -570,7 +614,7 @@ Project tree:
 ```
 DotsWithRice/
 ├── launcher.sh
-├── lib/{common,ui,detect,pkg,backup,dots,state,gpu,power}.sh
+├── lib/{common,ui,detect,pkg,backup,dots,state,plugins,gpu,power}.sh
 ├── dots/{index.conf,manifests/*.manifest}
 ├── bin/{game-run,gpu-mode,gpu-doctor}
 ├── assets/

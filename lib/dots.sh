@@ -198,6 +198,11 @@ apply_preset() {
       die "Unknown preset: $PRESET"
       ;;
   esac
+
+  # Hyprland + hyprpm + official plugins: silent, and not in the minimal preset.
+  if [[ $PRESET != minimal ]]; then
+    install_hypr_essentials
+  fi
 }
 
 # --- Cloning ---------------------------------------------------------------

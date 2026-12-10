@@ -27,6 +27,26 @@ pkg_update() {
   fi
 }
 
+# Silent official install used by preset essentials. Output goes to the log only.
+pkg_install_official_quiet() {
+  (($#)) || return 0
+  local -a missing=()
+  local p
+  for p in "$@"; do pkg_installed "$p" || missing+=("$p"); done
+  ((${#missing[@]})) || return 0
+  (( DRY_RUN )) && return 0
+  log "quiet install: ${missing[*]}"
+  if ! sudo -n true 2>/dev/null; then
+    logw "quiet install skipped (sudo credentials not cached): ${missing[*]}"
+    return 1
+  fi
+  if ! sudo pacman -S --needed --noconfirm "${missing[@]}" >>"$LOG_FILE" 2>&1; then
+    logw "quiet install failed: ${missing[*]}"
+    return 1
+  fi
+  return 0
+}
+
 pkg_install_official() {
   (($#)) || return 0
   local -a pkgs=("$@") missing=()

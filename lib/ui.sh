@@ -120,6 +120,81 @@ ui_menu() {
   return 0
 }
 
+# ui_multiselect <title> <option...>
+# Selected indexes are returned in the MULTI_RESULT array.
+ui_multiselect() {
+  local title=$1; shift
+  local -a opts=("$@")
+  local -a selected=()
+  local n=${#opts[@]} sel=0 key rest i choice any
+  (( n )) || { MULTI_RESULT=(); return 1; }
+  for ((i=0; i<n; i++)); do selected[i]=0; done
+
+  if [[ ! -t 0 || ! -t 1 ]]; then
+    ui_title "$title"
+    for ((i=0; i<n; i++)); do printf '  %d) %s\n' "$((i+1))" "${opts[i]}"; done
+    printf 'Enter numbers separated by spaces (empty = none): ' >&2
+    read -r choice || return 1
+    MULTI_RESULT=()
+    for i in $choice; do
+      if [[ $i =~ ^[0-9]+$ ]] && (( i >= 1 && i <= n )); then
+        MULTI_RESULT+=("$((i-1))")
+      fi
+    done
+    return 0
+  fi
+
+  printf '\033[?25l'
+  while true; do
+    ui_clear
+    ui_title "$title"
+    ui_hr
+    printf '\n'
+    for ((i=0; i<n; i++)); do
+      local mark=" "
+      (( selected[i] )) && mark="x"
+      if (( i == sel )); then
+        printf '  %s▶%s [%s] %s%s%s\n' "$C_CYAN" "$C_RESET" "$mark" "$C_BOLD" "${opts[i]}" "$C_RESET"
+      else
+        printf '    [%s] %s\n' "$mark" "${opts[i]}"
+      fi
+    done
+    printf '\n%s  ↑/↓ or j/k • Space: toggle • Enter: confirm • a: all/none • q: cancel%s\n' "$C_DIM" "$C_RESET"
+    IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
+    case $key in
+      $'\e')
+        IFS= read -rsn2 -t 0.05 rest || rest=""
+        case $rest in
+          '[A') sel=$((sel-1)) ;;
+          '[B') sel=$((sel+1)) ;;
+        esac
+        ;;
+      k|K) sel=$((sel-1)) ;;
+      j|J) sel=$((sel+1)) ;;
+      ' ') selected[sel]=$((1-selected[sel])) ;;
+      a|A)
+        any=0
+        for ((i=0; i<n; i++)); do (( selected[i] )) || any=1; done
+        for ((i=0; i<n; i++)); do selected[i]=$any; done
+        ;;
+      ''|$'\n') break ;;
+      q|Q) printf '\033[?25h'; return 1 ;;
+      *)
+        if [[ $key =~ ^[1-9]$ ]]; then
+          choice=$((key-1))
+          if (( choice < n )); then sel=$choice; selected[sel]=$((1-selected[sel])); fi
+        fi
+        ;;
+    esac
+    (( sel < 0 )) && sel=$((n-1))
+    (( sel >= n )) && sel=0
+  done
+  printf '\033[?25h'
+  MULTI_RESULT=()
+  for ((i=0; i<n; i++)); do (( selected[i] )) && MULTI_RESULT+=("$i"); done
+  return 0
+}
+
 ui_pause() {
   [[ -t 0 ]] || return 0
   printf '\n%sPress Enter to continue...%s' "$C_DIM" "$C_RESET"

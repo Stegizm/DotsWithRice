@@ -8,7 +8,7 @@ set -o pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export ROOT_DIR
 
-for _f in common ui detect state backup pkg dots gpu power; do
+for _f in common ui detect state backup pkg dots plugins gpu power; do
   # shellcheck source=/dev/null
   source "$ROOT_DIR/lib/$_f.sh" || { printf 'Could not load lib: %s\n' "$_f" >&2; exit 1; }
 done
@@ -293,7 +293,7 @@ do_status() {
 self_test() {
   local rc=0 f id
   printf '%s\n' "== DWR Launcher self-test =="
-  for f in common ui detect state backup pkg dots gpu power; do
+  for f in common ui detect state backup pkg dots plugins gpu power; do
     if [[ -r "$ROOT_DIR/lib/$f.sh" ]]; then
       printf 'ok   lib/%s.sh\n' "$f"
     else
@@ -375,6 +375,7 @@ main_menu() {
       "Switch dots - remove current, install new" \
       "Uninstall dots - clean the current setup" \
       "GPU / power settings - offload, full mode, diagnostics" \
+      "Plugins & QoL - hyprpm plugins and quality-of-life packages" \
       "Status and diagnostics - system summary" \
       "Settings - default behavior" \
       "Exit" || return 0
@@ -383,9 +384,10 @@ main_menu() {
       1) do_switch ;;
       2) do_uninstall ;;
       3) do_gpu_menu ;;
-      4) do_status ;;
-      5) do_settings_menu ;;
-      6) return 0 ;;
+      4) plugins_menu ;;
+      5) do_status ;;
+      6) do_settings_menu ;;
+      7) return 0 ;;
     esac
     ui_pause
   done
