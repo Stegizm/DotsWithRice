@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-beta-green)
-![version](https://img.shields.io/badge/version-0.2.1-blue)
+![version](https://img.shields.io/badge/version-0.2.2-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -189,6 +189,10 @@ and build the official plugin repository; nothing is printed in the TUI. The
 minimal preset stays dots-only. QoL packages are never installed by presets —
 use the Plugins & QoL menu instead.
 
+If a dots declares its own login manager (for example Caelestia uses greetd),
+the presets skip installing SDDM and the launcher installs the declared login
+manager instead.
+
 The GPU mode is chosen separately (GPU/power menu or `--gpu`). A manifest can
 suggest a default with `gpu_mode=offload|nvidia`.
 
@@ -322,8 +326,8 @@ A quick Hyprland setup script for a fresh Arch system by SolDoesTech.
 Material You-style Hyprland dots that include the Caelestia shell and are installed through the caelestia CLI.
 
 - **Includes:** Hyprland config, the Caelestia/Quickshell shell, Material You colour generation, app themes and the caelestia CLI.
-- **After install:** The launcher installs the `caelestia-cli` AUR package and then runs `caelestia install`, which installs the shell and dotfiles and generates a colour scheme. Because everything is managed by the CLI, updates and customisation go through `caelestia` commands instead of editing files by hand. No login manager is included and a reboot is recommended. The shell starts with your Hyprland session.
-- **Notes:** CLI-managed; includes the Caelestia shell.
+- **After install:** The launcher installs the `caelestia-cli` AUR package and then runs `caelestia install`, which installs the shell and dotfiles and generates a colour scheme. Because everything is managed by the CLI, updates and customisation go through `caelestia` commands instead of editing files by hand. Caelestia does not ship a login manager, so the launcher **automatically installs greetd + tuigreet** (the author's recommendation) and configures greetd to start Hyprland. Presets skip their own login manager for this entry. A reboot is recommended.
+- **Notes:** CLI-managed; includes the Caelestia shell; greetd + tuigreet are installed automatically.
 
 ### archeclipse — ArchEclipse
 ArchEclipse: a polished, performance-focused Arch + Hyprland + Quickshell desktop with a one-command installer.
@@ -497,6 +501,11 @@ backup_config=yes
 
 # install_mode=command
 command=caelestia install
+
+# any mode: declare the login manager this dots needs
+login_manager=greetd
+login_manager_pkgs=greetd tuigreet
+login_manager_cmd=Hyprland
 ```
 
 | Field | Description |
@@ -525,6 +534,9 @@ command=caelestia install
 | `submodules` | `yes` to clone/update git submodules |
 | `needs_aur` | `yes` to make sure an AUR helper exists before an installer |
 | `backup_config` | `yes` to back up `~/.config` before an unknown installer/command |
+| `login_manager` | Login manager the dots needs (`greetd`); presets skip their own |
+| `login_manager_pkgs` | Packages for the login manager (default `greetd tuigreet`) |
+| `login_manager_cmd` | Session command for greetd (default `Hyprland`) |
 | `command` | Shell command to run (command mode) |
 
 `copy` destinations are relative to `$HOME`; a leading `/` means an absolute path.

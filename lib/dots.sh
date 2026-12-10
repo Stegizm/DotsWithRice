@@ -103,6 +103,7 @@ manifest_preview() {
   printf '  Command     : %s\n' "${M[command]:-none}"
   printf '  Post-hook   : %s\n' "${M[post]:-none}"
   printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
+  printf '  Login mgr   : %s\n' "${M[login_manager]:-none}"
   ui_hr
   case ${M[install_mode]:-manifest} in
     installer) warn "This dots repo will run its own installer script (third-party code)." ;;
@@ -350,11 +351,53 @@ install_display_manager() {
 }
 
 install_login_manager_if_missing() {
+  if [[ -n ${M[login_manager]:-} ]]; then
+    info "Skipping the default login manager; this dots uses: ${M[login_manager]}"
+    return 0
+  fi
   if [[ -n ${DM:-} ]]; then
     info "Display manager already present: $DM"
   else
     install_display_manager
   fi
+}
+
+# Install the login manager a dots declares in its manifest.
+install_manifest_login_manager() {
+  local lm=${M[login_manager]:-} cmd content d
+  [[ -n $lm ]] || return 0
+  case $lm in
+    greetd)
+      local -a pkgs=(greetd tuigreet)
+      [[ -n ${M[login_manager_pkgs]:-} ]] && read -r -a pkgs <<< "${M[login_manager_pkgs]}"
+      info "Installing the recommended login manager: ${pkgs[*]}"
+      _install_list_official "${pkgs[@]}" || warn "Could not install the login manager packages."
+
+      cmd=${M[login_manager_cmd]:-Hyprland}
+      content="[terminal]
+vt = 1
+
+[default_session]
+command = \"tuigreet --time --remember --cmd $cmd\"
+user = \"greeter\""
+      write_root_file /etc/greetd/config.toml "$content"
+
+      for d in sddm gdm lightdm ly; do
+        if systemctl is-enabled --quiet "$d.service" 2>/dev/null; then
+          warn "Disabling $d so greetd can be used instead."
+          as_root systemctl disable "$d.service" 2>/dev/null || true
+        fi
+      done
+      as_root systemctl enable greetd.service 2>/dev/null || true
+      ok "Login manager ready: greetd + tuigreet."
+      ;;
+    none|"")
+      return 0
+      ;;
+    *)
+      warn "Unknown login_manager '$lm'; install it manually."
+      ;;
+  esac
 }
 
 maybe_install_base_stack() {
@@ -392,6 +435,10 @@ maybe_install_dev_stack() {
 
 maybe_install_dm() {
   local ans=0
+  if [[ -n ${M[login_manager]:-} ]]; then
+    info "Skipping the default login manager; this dots uses: ${M[login_manager]}"
+    return 0
+  fi
   [[ -n ${DM:-} ]] && return 0
   case ${INSTALL_DM:-ask} in
     yes) ans=1 ;;
@@ -576,6 +623,8 @@ dots_install_selected() {
     installer) dots_install_installer "$id" ;;
     manifest|*) dots_install_manifest "$id" ;;
   esac
+
+  install_manifest_login_manager
 
   state_set active_dots "$id"
   state_set active_name "${M[name]:-$id}"
@@ -830,6 +879,7 @@ dots_show_info() {
   printf '  Copy        : %s\n' "${M[copy]:-none}"
   printf '  Post-hook   : %s\n' "${M[post]:-none}"
   printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
+  printf '  Login mgr   : %s\n' "${M[login_manager]:-none}"
   ui_hr
 }
 
