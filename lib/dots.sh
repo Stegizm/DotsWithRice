@@ -567,6 +567,10 @@ dots_install_selected() {
     dots_clone_repo "$id" "${M[repo]}" "${M[branch]:-}"
   fi
 
+  if [[ $mode == installer && ${M[needs_aur]:-no} == yes ]]; then
+    ensure_aur_helper || warn "This installer requires an AUR helper."
+  fi
+
   case $mode in
     command)   dots_run_command "$id" "${M[command]:-}" ;;
     installer) dots_install_installer "$id" ;;

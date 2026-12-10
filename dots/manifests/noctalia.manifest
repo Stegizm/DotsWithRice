@@ -1,0 +1,16 @@
+id=noctalia
+name=Noctalia
+description=Noctalia: a sleek desktop shell for Wayland compositors including Hyprland.
+repo=https://github.com/noctalia-dev/noctalia
+branch=main
+install_mode=manifest
+aur=noctalia-git
+multilib=yes
+gpu_mode=offload
+type=shell
+difficulty=medium
+purpose=shell,aesthetic
+readiness=partial
+includes=Bar, widgets, dock, launcher, control centre, notifications, wallpaper, lock screen, clipboard history and OSDs
+expect=The launcher installs the noctalia-git AUR package (the CachyOS repo provides noctalia directly). It does not install Hyprland or a full dotfiles set, so add the shell to your Hyprland startup and configure it through Noctalia's own settings. Expect some manual integration after the install. See the upstream documentation for compositor setup.
+notes=Shell only; an existing Hyprland setup is required. AUR noctalia-git (or CachyOS noctalia).

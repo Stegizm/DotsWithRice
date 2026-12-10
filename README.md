@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-beta-green)
-![version](https://img.shields.io/badge/version-0.2.0-blue)
+![version](https://img.shields.io/badge/version-0.2.1-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -213,7 +213,9 @@ Run `./launcher.sh --list` for the current registry and evaluation columns, or
 | `caelestia` | Caelestia | dots | medium | aesthetic, material-you, quickshell | ready |
 | `archeclipse` | ArchEclipse | dots | easy | daily, performance, theming | ready |
 | `sh1zicus` | sh1zicus dots-hyprland | dots | medium | aesthetic, quickshell, theming | partial |
+| `flick0` | Flick0 dotfiles (Yorha) | dots | medium | aesthetic, theming, shell | partial |
 | `colorshell` | Colorshell | shell | medium | shell, theming, aesthetic | partial |
+| `noctalia` | Noctalia | shell | medium | shell, aesthetic | partial |
 | `nwg-shell` | nwg-shell | meta | easy | daily, accessibility, productivity | ready |
 
 `type` explains what an entry is:
@@ -234,6 +236,17 @@ best-effort ownership tracking, and (for command/unknown installers) backs up
 
 A demo entry (`example`) installs no packages and only writes a harmless file,
 which is useful for testing the launcher safely.
+
+### External collections (not bundled)
+
+Some frequently requested names are not Hyprland dotfiles, or are no longer
+available:
+
+| Name | Repository | Reason |
+|------|------------|--------|
+| saimoomedits | <https://github.com/saimoomedits/dotfiles> | AwesomeWM configuration, not Hyprland |
+| rxyhn | <https://github.com/fc4419039/awesome-rxyhn-remix> (mirror) | The original `rxyhn/yoru` was AwesomeWM and the upstream account was removed |
+| b00f | <https://github.com/b00f> | No dotfiles repository (mostly blockchain projects) |
 
 ---
 
@@ -326,11 +339,27 @@ A Quickshell-based fork of the end-4 dots with a setup script and git submodules
 - **After install:** The setup script must be run as `setup install` and it pulls additional git submodules before copying configuration into `~/.config`. Expect an experience close to end-4 with a Quickshell shell. Because it is a small fork, some components may lag behind upstream. No login manager is installed.
 - **Notes:** Fork of end-4; requires submodules.
 
+### flick0 — Flick0 dotfiles (Yorha)
+Flick0's Hyprland dots; the Yorha theme branch ships an install script and an AGS shell.
+
+- **Repo:** <https://github.com/flickowoa/dotfiles> (the old `flick0` URL redirects here)
+- **Includes:** Hyprland config, AGS/GTK shell and widgets, Foot terminal, wallpapers, themes and helper scripts.
+- **After install:** The installer uses an AUR helper (paru) to install `hyprland-git`, the AGS shell, plugins and theming tools, then copies the configuration into `~/.config` and clones the Yorha theme. It needs base-devel and an AUR helper; the launcher makes sure paru is available first. Review the script because it installs a fair amount of AUR software. No login manager is installed.
+- **Notes:** Yorha theme branch; other themes live on branches such as zephyr, aurora, dreamy and cherry.
+
 ### colorshell — Colorshell
 Colorshell: a colourful AGS/GTK4 shell for Hyprland. This is a shell component, not a full desktop.
 
 - **Includes:** GTK4/AGS shell, bar/panel, launcher and desktop widgets.
 - **After install:** The install script builds and installs Colorshell into your user directories and adds a desktop entry. It does not install Hyprland or a full dotfiles set, so you must already run Hyprland and wire the shell into your configuration. You will likely need a startup rule or keybind to launch it. Expect some manual integration after the install.
+- **Notes:** Shell only; an existing Hyprland setup is required.
+
+### noctalia — Noctalia
+Noctalia: a sleek desktop shell for Wayland compositors including Hyprland.
+
+- **Repo:** <https://github.com/noctalia-dev/noctalia>
+- **Includes:** Bar, widgets, dock, launcher, control centre, notifications, wallpaper, lock screen, clipboard history and OSDs.
+- **After install:** The launcher installs the `noctalia-git` AUR package (CachyOS ships `noctalia` directly). It does not install Hyprland or a full dotfiles set, so add the shell to your Hyprland startup and configure it through Noctalia's own settings. Expect some manual integration after the install.
 - **Notes:** Shell only; an existing Hyprland setup is required.
 
 ### nwg-shell — nwg-shell
@@ -463,6 +492,7 @@ installer=install.sh
 interpreter=bash
 installer_args=install
 submodules=yes
+needs_aur=yes
 backup_config=yes
 
 # install_mode=command
@@ -493,6 +523,7 @@ command=caelestia install
 | `interpreter` | `bash` or `python3` (installer mode) |
 | `installer_args` | Arguments passed to the installer |
 | `submodules` | `yes` to clone/update git submodules |
+| `needs_aur` | `yes` to make sure an AUR helper exists before an installer |
 | `backup_config` | `yes` to back up `~/.config` before an unknown installer/command |
 | `command` | Shell command to run (command mode) |
 
