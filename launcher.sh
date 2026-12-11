@@ -41,6 +41,7 @@ Actions:
   --uninstall             Remove installed dots (asks about packages)
   --switch                Remove current dots and install new ones
   --preset <name>         Preset for --install: minimal|daily|gaming|developer|all-in-one|custom
+  --login-manager <name>  Login manager: sddm|greetd|ly|lightdm|gdm|none
   --gpu <offload|nvidia|integrated|hybrid>
                           Set the GPU mode (nvidia/integrated/hybrid use envycontrol)
   --gpu-doctor            Run GPU diagnostics
@@ -400,11 +401,19 @@ OPT_INFO=""
 ROLLBACK_DIR=""
 GPU_ARG=""
 PRESET_ARG=""
+LOGIN_MANAGER_CHOICE=""
 
 while (($#)); do
   case $1 in
     -h|--help) usage; exit 0 ;;
-    -V|--version) printf '%s %s\n' "$APP_NAME" "$APP_VERSION"; exit 0 ;;
+    -V|--version)
+      hash=""
+      if have git && [[ -d "$ROOT_DIR/.git" ]]; then
+        hash=$(git -C "$ROOT_DIR" rev-parse --short HEAD 2>/dev/null)
+      fi
+      printf '%s %s%s\n' "$APP_NAME" "$APP_VERSION" "${hash:+ ($hash)}"
+      exit 0
+      ;;
     --list) ACTION=list ;;
     --self-test) ACTION=self-test ;;
     --dry-run) DRY_RUN=1 ;;
@@ -423,6 +432,9 @@ while (($#)); do
     --preset)
       PRESET_ARG=${2:-}; shift ;;
     --preset=*) PRESET_ARG=${1#*=} ;;
+    --login-manager)
+      LOGIN_MANAGER_CHOICE=${2:-}; shift ;;
+    --login-manager=*) LOGIN_MANAGER_CHOICE=${1#*=} ;;
     --gpu)
       ACTION=gpu; GPU_ARG=${2:-}; shift ;;
     --gpu=*) ACTION=gpu; GPU_ARG=${1#*=} ;;
@@ -432,6 +444,11 @@ while (($#)); do
   esac
   shift
 done
+
+case ${LOGIN_MANAGER_CHOICE:-} in
+  ""|sddm|greetd|ly|lightdm|gdm|none) ;;
+  *) die "Invalid --login-manager '$LOGIN_MANAGER_CHOICE' (sddm|greetd|ly|lightdm|gdm|none)." ;;
+esac
 
 case $ACTION in
   list)

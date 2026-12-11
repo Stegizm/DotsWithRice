@@ -55,8 +55,10 @@ ACTION=="unbind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x0302
 
 gpu_write_modprobe() {
   [[ ${DGPU_VENDOR:-} == 0x10de ]] || return 0
-  local pm=0x02 name
-  name=$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | head -1)
+  local pm=0x02 name=""
+  if [[ -n ${DGPU_PCI:-} && -r /proc/driver/nvidia/gpus/$DGPU_PCI/information ]]; then
+    name=$(grep -m1 '^Model:' "/proc/driver/nvidia/gpus/$DGPU_PCI/information" 2>/dev/null | cut -d: -f2- | sed 's/^ *//')
+  fi
   if [[ $name =~ (RTX[[:space:]]*(30|40|50)|Ada|A[0-9]{2,4}|L4|L40|H100) ]]; then
     pm=0x03   # Ampere+ laptops: fine-grained (default)
   fi
@@ -182,7 +184,7 @@ gpu_doctor() {
   gpu_init
   detect_gpus
   detect_nvidia
-  local problems=0
+  local problems=0 users
   ui_header
   ui_title "GPU diagnostics (gpu-doctor)"
 
@@ -215,6 +217,12 @@ gpu_doctor() {
   if [[ -f $GPU_ENV_FILE ]]; then ok "GPU env file present: $GPU_ENV_FILE"; else warn "GPU env file missing."; problems=$((problems+1)); fi
   if systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then ok "power-profiles-daemon active."; else warn "PPD is not active."; fi
   if systemctl is-active --quiet tlp 2>/dev/null; then warn "TLP is active (may conflict with PPD)."; fi
+  if have lsof; then
+    users=$(lsof +c0 /dev/nvidia* 2>/dev/null | awk 'NR>1{print $1}' | sort -u | tr '\n' ' ')
+    if [[ -n $users ]]; then
+      warn "Processes currently using the GPU: $users"
+    fi
+  fi
 
   ui_hr
   if (( problems )); then

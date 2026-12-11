@@ -55,8 +55,10 @@ detect_nvidia() {
   NVIDIA_VERSION=""
   NVIDIA_DRIVER="none"
   [[ -e /proc/driver/nvidia/version ]] && NVIDIA_PRESENT=1
-  if have nvidia-smi; then
-    NVIDIA_VERSION=$(nvidia-smi --query-gpu=driver_version --format=csv,noheader 2>/dev/null | head -1)
+  if [[ -r /sys/module/nvidia/version ]]; then
+    NVIDIA_VERSION=$(cat /sys/module/nvidia/version 2>/dev/null)
+  elif [[ -r /proc/driver/nvidia/version ]]; then
+    NVIDIA_VERSION=$(awk 'NR==1{print $8}' /proc/driver/nvidia/version 2>/dev/null)
   fi
   if pacman -Qq nvidia-open-dkms >/dev/null 2>&1 || pacman -Qq nvidia-open >/dev/null 2>&1; then
     NVIDIA_DRIVER="open"
@@ -131,6 +133,10 @@ preflight() {
   have pacman || die "pacman not found."
   [[ ${ARCH:-} == x86_64 ]] || warn "Non-x86_64 architecture is untested ($ARCH)."
   mkdir -p "$STATE_DIR" "$CONFIG_DIR" "$DATA_DIR"
+  if have flock; then
+    exec 9>"$STATE_DIR/.lock"
+    flock -n 9 || die "Another DWR Launcher instance is already running."
+  fi
   log_init
   log "distro=$DISTRO_NAME id=$DISTRO_ID kernel=$(uname -r) arch=$ARCH"
   if have curl; then

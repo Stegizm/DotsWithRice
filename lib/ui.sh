@@ -11,7 +11,7 @@ ui_banner() {
   printf '%s\n' "   ║║║║║╠╦╝   ║  ╠═╣║ ║║║║║  ╠═╣║╣ ╠╦╝"
   printf '%s\n' "  ═╩╝╚╩╝╩╚═   ╩═╝╩ ╩╚═╝╝╚╝╚═╝╩ ╩╚═╝╩╚═${C_RESET}"
   printf '%s\n' "${C_DIM}  Hyprland dots installer + hybrid GPU helper${C_RESET}"
-  printf '%s\n' "${C_DIM}  Arch • CachyOS • EndeavourOS    |    v$APP_VERSION${C_RESET}"
+  printf '%s\n' "${C_DIM}  Arch • Arch-based distros    |    v$APP_VERSION${C_RESET}"
   printf '\n'
 }
 

@@ -47,6 +47,24 @@ pkg_install_official_quiet() {
   return 0
 }
 
+# Silent AUR install used by presets (hyprmod). The only visible step is the
+# one-time AUR helper bootstrap if paru/yay is missing.
+pkg_install_aur_quiet() {
+  (($#)) || return 0
+  local -a missing=()
+  local p
+  for p in "$@"; do pkg_installed "$p" || missing+=("$p"); done
+  ((${#missing[@]})) || return 0
+  (( DRY_RUN )) && return 0
+  ensure_aur_helper nonfatal || { logw "quiet AUR install skipped (no helper): ${missing[*]}"; return 1; }
+  log "quiet AUR install: ${missing[*]}"
+  if ! "$AUR_HELPER" -S --needed --noconfirm "${missing[@]}" >>"$LOG_FILE" 2>&1; then
+    logw "quiet AUR install failed: ${missing[*]}"
+    return 1
+  fi
+  return 0
+}
+
 pkg_install_official() {
   (($#)) || return 0
   local -a pkgs=("$@") missing=()
@@ -64,6 +82,7 @@ pkg_install_official() {
 }
 
 ensure_aur_helper() {
+  local nonfatal=${1:-no}
   detect_aur_helper
   [[ -n $AUR_HELPER ]] && return 0
   warn "No AUR helper (paru/yay) found."
@@ -72,8 +91,13 @@ ensure_aur_helper() {
     AUR_HELPER=paru
     return 0
   fi
-  confirm "Bootstrap paru-bin automatically? (requires base-devel + git)" y \
-    || die "Cannot continue without an AUR helper. Install base-devel, git and paru-bin first."
+  if ! confirm "Bootstrap paru-bin automatically? (requires base-devel + git)" y; then
+    if [[ $nonfatal == yes ]]; then
+      logw "AUR helper bootstrap declined."
+      return 1
+    fi
+    die "Cannot continue without an AUR helper. Install base-devel, git and paru-bin first."
+  fi
   pkg_install_official base-devel git
   local tmp
   tmp=$(mktemp -d)

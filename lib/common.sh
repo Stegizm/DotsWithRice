@@ -4,7 +4,7 @@
 
 : "${APP_NAME:=DWR Launcher}"
 : "${APP_ID:=dwr}"
-: "${APP_VERSION:=0.2.2}"
+: "${APP_VERSION:=0.3.0}"
 : "${ROOT_DIR:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/$APP_ID"
@@ -24,7 +24,7 @@ ASSUME_YES="${ASSUME_YES:-0}"
 AUR_HELPER=""
 SUDO_KEEPALIVE_PID=""
 
-if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+if [[ -t 1 && -z "${NO_COLOR:-}" && ${TERM:-} != dumb ]]; then
   C_RESET=$'\033[0m'; C_BOLD=$'\033[1m'; C_DIM=$'\033[2m'
   C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'
   C_BLUE=$'\033[34m'; C_CYAN=$'\033[36m'; C_MAG=$'\033[35m'
@@ -39,6 +39,7 @@ log_init() {
   mkdir -p "$LOG_DIR" "$STATE_DIR" "$CONFIG_DIR" "$DATA_DIR"
   LOG_FILE="$LOG_DIR/$(date +%Y%m%d-%H%M%S).log"
   : >"$LOG_FILE"
+  ls -1t "$LOG_DIR"/*.log 2>/dev/null | tail -n +21 | xargs -r rm -f
 }
 
 _log() {
@@ -150,7 +151,7 @@ write_managed_file() {
 # Write a managed root-owned file (udev/modprobe). Backup goes to the user backup tree.
 # Usage: write_root_file <path> <content>
 write_root_file() {
-  local path=$1 content=$2 tmp
+  local path=$1 content=$2 track=${3:-yes} tmp
   if (( DRY_RUN )); then
     printf '%s\n' "${C_DIM}[dry-run][root] write:${C_RESET} $path"
     printf '%s\n' "$content" | sed 's/^/    /'
@@ -163,4 +164,5 @@ write_root_file() {
   printf '%s\n' "$content" >"$tmp"
   as_root install -Dm644 "$tmp" "$path"
   rm -f "$tmp"
+  [[ $track == yes ]] && state_add_path "$path"
 }

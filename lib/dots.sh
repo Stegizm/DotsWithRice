@@ -10,6 +10,8 @@ dots_load_registry() {
   [[ -r "$file" ]] || die "Registry not found: $file"
   while IFS='|' read -r id name man || [[ -n $id ]]; do
     id=${id%$'\r'}
+    name=${name%$'\r'}
+    man=${man%$'\r'}
     [[ -z $id || $id == \#* ]] && continue
     REG_ID+=("$id")
     REG_NAME+=("$name")
@@ -147,12 +149,13 @@ preset_summary() {
   printf '  Dots    : %s (%s)\n' "${M[name]:-$id}" "$id"
   printf '  Repo    : %s\n' "${M[repo]:-local}"
   printf '  Preset  : %s\n' "$PRESET"
+  printf '  Login   : %s\n' "$(login_manager_summary)"
   case $PRESET in
     minimal)   printf '  Extras  : none\n' ;;
-    daily)     printf '  Extras  : desktop stack, login manager (if missing)\n' ;;
-    gaming)    printf '  Extras  : desktop stack, gaming tools, 32-bit, login manager (if missing)\n' ;;
-    developer) printf '  Extras  : desktop stack, dev tools, login manager (if missing)\n' ;;
-    all-in-one) printf '  Extras  : desktop stack, gaming tools, 32-bit, dev tools, login manager (if missing)\n' ;;
+    daily)     printf '  Extras  : desktop stack, chosen login manager\n' ;;
+    gaming)    printf '  Extras  : desktop stack, gaming tools, 32-bit, chosen login manager\n' ;;
+    developer) printf '  Extras  : desktop stack, dev tools, chosen login manager\n' ;;
+    all-in-one) printf '  Extras  : desktop stack, gaming tools, 32-bit, dev tools, chosen login manager\n' ;;
     custom)    printf '  Extras  : prompted individually\n' ;;
   esac
   printf '  Upgrade : full system upgrade before install\n'
@@ -163,6 +166,7 @@ apply_preset() {
   case $PRESET in
     minimal)
       info "Preset: minimal (dots only)"
+      install_login_manager_if_missing
       ;;
     daily)
       info "Preset: daily driver"
@@ -345,9 +349,127 @@ install_dev_stack() {
 
 install_display_manager() {
   info "Installing SDDM..."
-  _install_list_official sddm || { warn "SDDM could not be installed."; return 1; }
+  pkg_install_official sddm || { warn "SDDM could not be installed."; return 1; }
   as_root systemctl enable sddm.service 2>/dev/null || true
   warn "If the Hyprland session is missing, check /usr/share/wayland-sessions/."
+}
+
+login_manager_summary() {
+  if [[ -n ${M[login_manager]:-} ]]; then
+    printf '%s (from dots)' "${M[login_manager]}"
+    return 0
+  fi
+  if [[ -n ${DM:-} ]]; then
+    printf '%s (existing)' "$DM"
+    return 0
+  fi
+  case ${LOGIN_MANAGER_CHOICE:-none} in
+    sddm)    printf 'SDDM' ;;
+    greetd)  printf 'greetd + tuigreet' ;;
+    ly)      printf 'Ly' ;;
+    lightdm) printf 'LightDM + GTK greeter' ;;
+    gdm)     printf 'GDM' ;;
+    *)       printf 'none (TTY)' ;;
+  esac
+}
+
+choose_login_manager_if_needed() {
+  [[ -n ${LOGIN_MANAGER_CHOICE:-} ]] && return 0
+  [[ -n ${M[login_manager]:-} ]] && return 0
+  [[ -n ${DM:-} ]] && return 0
+
+  if [[ ! -t 0 ]] || (( ASSUME_YES )); then
+    LOGIN_MANAGER_CHOICE=sddm
+    log "no login manager found; defaulting to sddm"
+    return 0
+  fi
+
+  ui_header
+  ui_title "Login manager"
+  printf '  No login manager was detected. Choose one (or keep logging in from a TTY):\n\n'
+  ui_menu "Login manager" \
+    "SDDM - Qt-based graphical login" \
+    "greetd + tuigreet - lightweight TUI login" \
+    "Ly - TUI login on tty2" \
+    "LightDM + GTK greeter - lightweight graphical login" \
+    "GDM - GNOME display manager" \
+    "None - log in from a TTY" || return 1
+  case $MENU_RESULT in
+    0) LOGIN_MANAGER_CHOICE=sddm ;;
+    1) LOGIN_MANAGER_CHOICE=greetd ;;
+    2) LOGIN_MANAGER_CHOICE=ly ;;
+    3) LOGIN_MANAGER_CHOICE=lightdm ;;
+    4) LOGIN_MANAGER_CHOICE=gdm ;;
+    5) LOGIN_MANAGER_CHOICE=none ;;
+  esac
+  return 0
+}
+
+disable_other_dms() {
+  local keep=$1 svc
+  for svc in sddm.service gdm.service lightdm.service ly@tty2.service greetd.service; do
+    [[ $svc == "$keep" ]] && continue
+    if systemctl is-enabled --quiet "$svc" 2>/dev/null; then
+      as_root systemctl disable "$svc" 2>/dev/null || true
+    fi
+  done
+}
+
+install_greetd_tuigreet() {
+  local cmd=${1:-Hyprland} content
+  local -a pkgs=(greetd greetd-tuigreet)
+  [[ -n ${M[login_manager_pkgs]:-} ]] && read -r -a pkgs <<< "${M[login_manager_pkgs]}"
+  pkg_install_official "${pkgs[@]}" || { warn "Could not install greetd/tuigreet."; return 1; }
+  content="[terminal]
+vt = 1
+
+[default_session]
+command = \"tuigreet --time --remember --cmd $cmd\"
+user = \"greeter\""
+  write_root_file /etc/greetd/config.toml "$content" no
+  disable_other_dms greetd.service
+  as_root systemctl enable greetd.service 2>/dev/null || true
+  ok "Login manager ready: greetd + tuigreet."
+}
+
+install_selected_login_manager() {
+  local lm=${LOGIN_MANAGER_CHOICE:-none}
+  case $lm in
+    sddm)
+      pkg_install_official sddm || { warn "Could not install SDDM."; return 1; }
+      disable_other_dms sddm.service
+      as_root systemctl enable sddm.service 2>/dev/null || true
+      ok "Login manager ready: SDDM."
+      ;;
+    greetd)
+      install_greetd_tuigreet Hyprland
+      ;;
+    ly)
+      pkg_install_official ly || { warn "Could not install Ly."; return 1; }
+      as_root systemctl disable getty@tty2.service 2>/dev/null || true
+      disable_other_dms ly@tty2.service
+      as_root systemctl enable ly@tty2.service 2>/dev/null || true
+      ok "Login manager ready: Ly (tty2)."
+      ;;
+    lightdm)
+      pkg_install_official lightdm lightdm-gtk-greeter || { warn "Could not install LightDM."; return 1; }
+      disable_other_dms lightdm.service
+      as_root systemctl enable lightdm.service 2>/dev/null || true
+      ok "Login manager ready: LightDM."
+      ;;
+    gdm)
+      pkg_install_official gdm || { warn "Could not install GDM."; return 1; }
+      disable_other_dms gdm.service
+      as_root systemctl enable gdm.service 2>/dev/null || true
+      ok "Login manager ready: GDM."
+      ;;
+    none|"")
+      info "No login manager will be installed."
+      ;;
+    *)
+      warn "Unknown login manager '$lm'; skipping."
+      ;;
+  esac
 }
 
 install_login_manager_if_missing() {
@@ -355,41 +477,26 @@ install_login_manager_if_missing() {
     info "Skipping the default login manager; this dots uses: ${M[login_manager]}"
     return 0
   fi
+  if [[ -n ${LOGIN_MANAGER_CHOICE:-} ]]; then
+    install_selected_login_manager
+    return 0
+  fi
   if [[ -n ${DM:-} ]]; then
     info "Display manager already present: $DM"
   else
-    install_display_manager
+    install_selected_login_manager
   fi
 }
 
 # Install the login manager a dots declares in its manifest.
 install_manifest_login_manager() {
-  local lm=${M[login_manager]:-} cmd content d
+  local lm=${M[login_manager]:-} cmd
   [[ -n $lm ]] || return 0
   case $lm in
     greetd)
-      local -a pkgs=(greetd tuigreet)
-      [[ -n ${M[login_manager_pkgs]:-} ]] && read -r -a pkgs <<< "${M[login_manager_pkgs]}"
-      info "Installing the recommended login manager: ${pkgs[*]}"
-      _install_list_official "${pkgs[@]}" || warn "Could not install the login manager packages."
-
       cmd=${M[login_manager_cmd]:-Hyprland}
-      content="[terminal]
-vt = 1
-
-[default_session]
-command = \"tuigreet --time --remember --cmd $cmd\"
-user = \"greeter\""
-      write_root_file /etc/greetd/config.toml "$content"
-
-      for d in sddm gdm lightdm ly; do
-        if systemctl is-enabled --quiet "$d.service" 2>/dev/null; then
-          warn "Disabling $d so greetd can be used instead."
-          as_root systemctl disable "$d.service" 2>/dev/null || true
-        fi
-      done
-      as_root systemctl enable greetd.service 2>/dev/null || true
-      ok "Login manager ready: greetd + tuigreet."
+      info "Installing the recommended login manager: greetd + tuigreet"
+      install_greetd_tuigreet "$cmd"
       ;;
     none|"")
       return 0
@@ -434,18 +541,21 @@ maybe_install_dev_stack() {
 }
 
 maybe_install_dm() {
-  local ans=0
   if [[ -n ${M[login_manager]:-} ]]; then
     info "Skipping the default login manager; this dots uses: ${M[login_manager]}"
     return 0
   fi
+  if [[ -n ${LOGIN_MANAGER_CHOICE:-} ]]; then
+    install_selected_login_manager
+    return 0
+  fi
   [[ -n ${DM:-} ]] && return 0
-  case ${INSTALL_DM:-ask} in
-    yes) ans=1 ;;
-    no) ans=0 ;;
-    *) confirm "Install a login manager (SDDM)?" n && ans=1 ;;
-  esac
-  (( ans )) && install_display_manager
+  if [[ ${INSTALL_DM:-ask} == no ]]; then
+    info "Login manager skipped."
+    return 0
+  fi
+  choose_login_manager_if_needed || return 0
+  install_selected_login_manager
   return 0
 }
 
@@ -498,6 +608,8 @@ dots_install_manifest() {
   if [[ -n ${M[post]:-} ]]; then
     local hook="$REPO_DIR/${M[post]}"
     if [[ -f $hook ]]; then
+      warn "A third-party post-install hook will run: ${M[post]}"
+      confirm "Run it?" n || { warn "Post-hook skipped."; return 0; }
       info "Running post-hook: ${M[post]}"
       ( cd "$REPO_DIR" && bash "$hook" ) || die "Post-hook failed: ${M[post]}"
     else
@@ -518,6 +630,15 @@ dots_install_installer() {
     if [[ -f "$REPO_DIR/$cand" ]]; then script="$REPO_DIR/$cand"; break; fi
   done
   [[ -n $script ]] || die "Installer not found (id=$id)."
+
+  if [[ -n ${M[installer_sha256]:-} ]]; then
+    local actual
+    actual=$(sha256sum "$script" | awk '{print $1}')
+    if [[ $actual != "${M[installer_sha256]}" ]]; then
+      die "Installer checksum mismatch for ${M[installer]:-install.sh}."
+    fi
+    ok "Installer checksum verified."
+  fi
 
   interp=${M[interpreter]:-}
   if [[ -z $interp ]]; then
@@ -585,8 +706,12 @@ dots_install_selected() {
   else
     manifest_parse "$mf"
   fi
+  if ! dots_eval_validate; then
+    warn "Manifest evaluation fields are invalid; continuing with defaults."
+  fi
   manifest_preview "$id"
   choose_preset || return 1
+  choose_login_manager_if_needed || return 1
   preset_summary "$id"
   confirm "Start installation?" y || return 1
 
@@ -644,6 +769,8 @@ dots_prompt_custom() {
   local url f
   url=$(ui_input "Manifest (raw) or dots repo URL")
   [[ -n $url ]] || return 1
+  warn "Custom repositories and manifests run third-party code; review them before installing."
+  confirm "Continue with this custom URL?" n || return 1
   if [[ $url == manifest:* ]]; then
     printf '%s' "${url#manifest:}"
     return 0
@@ -694,7 +821,7 @@ _dots_fit() {
 dots_choose() {
   dots_load_registry
   local i mf name type diff ready purpose purp name_str purpose_str
-  local n sel key rest choice idx
+  local n sel key rest choice idx second num
   local -a row_name=() row_type=() row_diff=() row_ready=() row_purpose=() row_reg=() row_kind=()
 
   for ((i=0; i<${#REG_ID[@]}; i++)); do
@@ -778,7 +905,7 @@ dots_choose() {
           fi
         fi
       done
-      printf '\n%s  ↑/↓ or j/k • Enter: select • i: info • 1-9: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
+      printf '\n%s  ↑/↓ or j/k • Enter: select • i: info • 1-99: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
       IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
       case $key in
         $'\e')
@@ -813,9 +940,15 @@ dots_choose() {
         q|Q) printf '\033[?25h'; return 1 ;;
         ''|$'\n') break ;;
         *)
-          if [[ $key =~ ^[1-9]$ ]]; then
-            choice=$((key-1))
-            if (( choice < n )); then sel=$choice; break; fi
+          if [[ $key =~ ^[0-9]$ ]]; then
+            second=""
+            IFS= read -rsn1 -t 0.3 second || second=""
+            if [[ $second =~ ^[0-9]$ ]]; then
+              num=$((10#$key * 10 + 10#$second))
+            else
+              num=$((10#$key))
+            fi
+            if (( num >= 1 && num <= n )); then sel=$((num-1)); break; fi
           fi
           ;;
       esac
@@ -890,7 +1023,15 @@ dots_uninstall() {
   [[ -n $active ]] || { warn "No dots installed."; return 0; }
   info "Uninstalling: $active ($(state_active_name))"
   backup_begin "uninstall-$active" >/dev/null
-  local p
+  local p count=0
+  if [[ -s $OWNED_PATHS ]]; then
+    while IFS= read -r p; do
+      [[ -n $p ]] || continue
+      [[ -e $p || -L $p ]] || continue
+      ((count++))
+    done <"$OWNED_PATHS"
+  fi
+  info "Tracked files to remove: $count"
   if [[ -s $OWNED_PATHS ]]; then
     while IFS= read -r p; do
       [[ -n $p ]] || continue
@@ -898,8 +1039,10 @@ dots_uninstall() {
       backup_path "$p"
       if (( DRY_RUN )); then
         printf '%s\n' "${C_DIM}[dry-run] remove:${C_RESET} $p"
-      else
+      elif [[ $p == "$HOME"/* || $p != /* ]]; then
         rm -f -- "$p"
+      else
+        as_root rm -f -- "$p"
       fi
     done <"$OWNED_PATHS"
   fi

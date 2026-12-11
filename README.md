@@ -8,9 +8,9 @@
 
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
-![status](https://img.shields.io/badge/status-beta-green)
-![version](https://img.shields.io/badge/version-0.2.2-blue)
-![platform](https://img.shields.io/badge/platform-Arch%20%7C%20CachyOS%20%7C%20EndeavourOS-blue)
+![status](https://img.shields.io/badge/status-RC-yellow)
+![version](https://img.shields.io/badge/version-0.3.0-blue)
+![platform](https://img.shields.io/badge/platform-Arch%20%7C%20Arch--based%20distros-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
 
@@ -26,6 +26,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Installation](#installation)
 - [Usage](#usage)
 - [Installation presets](#installation-presets)
+- [Login manager](#login-manager)
 - [Bundled dots collections](#bundled-dots-collections)
 - [Collection details](#collection-details)
 - [Plugins & QoL](#plugins--qol)
@@ -52,8 +53,9 @@ files, a login manager if needed, and hybrid GPU power management.
 It is designed to be re-runnable: you can switch from one dots collection to
 another without losing your own files, and every destructive step is backed up.
 
-> Beta. Curated dots currently use their upstream installers; the manifest-based
-> installer is the extensible path for verified collections.
+> Release candidate (RC). Curated dots currently use their upstream installers;
+> the manifest-based installer is the extensible path for verified collections.
+> See [CHANGELOG.md](CHANGELOG.md) for the v0.3.0 changes.
 
 ---
 
@@ -80,7 +82,7 @@ another without losing your own files, and every destructive step is backed up.
 
 | Requirement | Notes |
 |-------------|-------|
-| Arch or `ID_LIKE=arch` | CachyOS, EndeavourOS, Arco, etc. |
+| Arch or `ID_LIKE=arch` | Arch-based distributions |
 | `x86_64` | 32-bit is untested |
 | `sudo`, `git`, `curl` | Used during installation |
 | AUR helper | `paru`/`yay`; if missing, `paru-bin` is bootstrapped (with confirmation) |
@@ -146,6 +148,7 @@ installs, and `q` cancels.
 | `./launcher.sh --info <id\|ref>` | Show details and evaluation for one entry |
 | `./launcher.sh --install <id\|ref>` | Install dots (id, manifest path, or URL) |
 | `./launcher.sh --install end4 --preset gaming` | Install with a preset, non-interactively |
+| `./launcher.sh --install end4 --preset daily --login-manager greetd` | Pick the login manager non-interactively |
 | `./launcher.sh --switch` | Remove current dots and install new ones |
 | `./launcher.sh --uninstall` | Remove installed dots |
 | `./launcher.sh --gpu offload` | Desktop on iGPU, games offloaded to dGPU (recommended) |
@@ -169,11 +172,11 @@ packages are installed alongside the dots.
 
 | Preset | What it adds |
 |--------|--------------|
-| **Minimal** | Dots only. No extra packages. |
-| **Daily driver** | Base desktop stack (PipeWire, NetworkManager, Bluetooth, portals, fonts, Kitty) and a login manager (SDDM) if none is present. |
+| **Minimal** | Dots only. Still asks you to choose a login manager if none is present. |
+| **Daily driver** | Base desktop stack (PipeWire, NetworkManager, Bluetooth, portals, fonts, Kitty) and the chosen login manager. |
 | **Gaming** | Daily driver + `gamemode`, `mangohud`, `gamescope` and 32-bit variants. |
 | **Developer** | Daily driver + `base-devel`, `git`, `neovim`, `tmux`, `ripgrep`, `fd`, `fzf`, `jq`. |
-| **All-in-one** | Daily driver + gaming tools + developer tools + login manager if needed. |
+| **All-in-one** | Daily driver + gaming tools + developer tools. |
 | **Custom** | Prompts individually for each optional component. |
 
 Example:
@@ -184,17 +187,37 @@ Example:
 ./launcher.sh --install end4 --preset minimal --dry-run
 ```
 
-All presets except **Minimal** silently install `hyprpm` (which pulls Hyprland)
-and build the official plugin repository; nothing is printed in the TUI. The
-minimal preset stays dots-only. QoL packages are never installed by presets —
-use the Plugins & QoL menu instead.
+All presets except **Minimal** silently install `hyprpm` (which pulls Hyprland),
+build the official plugin repository, and install `hyprmod` (the Hyprland
+settings app) — nothing is printed in the TUI. The minimal preset stays
+dots-only. Other QoL packages are never installed by presets; use the
+Plugins & QoL menu instead.
 
 If a dots declares its own login manager (for example Caelestia uses greetd),
-the presets skip installing SDDM and the launcher installs the declared login
-manager instead.
+the presets skip the login manager picker and the launcher installs the declared
+login manager instead.
 
 The GPU mode is chosen separately (GPU/power menu or `--gpu`). A manifest can
 suggest a default with `gpu_mode=offload|nvidia`.
+
+---
+
+## Login manager
+
+After choosing a preset, the launcher checks for a display manager:
+
+- If one is already enabled, it is kept.
+- If the dots declares its own login manager (Caelestia → greetd + tuigreet), it
+  is installed automatically and the picker is skipped.
+- Otherwise you choose one: **SDDM**, **greetd + tuigreet**, **Ly**,
+  **LightDM + GTK greeter**, **GDM**, or **None (TTY)**.
+- With `--yes` and no `--login-manager`, SDDM is used.
+- Non-interactive flag:
+  `--login-manager sddm|greetd|ly|lightdm|gdm|none`.
+
+Conflicting display managers are disabled and the chosen service is enabled.
+For greetd, the launcher writes `/etc/greetd/config.toml` with
+`tuigreet --time --remember --cmd Hyprland`.
 
 ---
 
@@ -206,7 +229,7 @@ Run `./launcher.sh --list` for the current registry and evaluation columns, or
 | ID | Collection | Type | Difficulty | Purpose | Ready |
 |----|------------|------|------------|---------|-------|
 | `end4` | end-4 dots-hyprland | dots | medium | aesthetic, daily, quickshell | ready |
-| `hyprdots` | Hyprdots (Prasanth) | dots | medium | aesthetic, minimal, theming | ready |
+
 | `ml4w` | ML4W dotfiles | dots | easy | daily, beginner, productivity | ready |
 | `jakoolit` | JaKooLit Hyprland-Dots | dots | easy | daily, theming, beginner | ready |
 | `hyde` | HyDE | dots | medium | aesthetic, theming, media | ready |
@@ -265,13 +288,6 @@ Feature-rich, usability-first Hyprland dots built around Quickshell and a large 
 - **Includes:** Hyprland config, Quickshell shell and widgets, launcher, terminal theming, wallpapers, fonts and many app configs.
 - **After install:** The upstream installer asks several questions about optional components before it writes files. It installs most packages from the official repos and the AUR, then copies configuration into `~/.config`. No login manager is installed, so start Hyprland from a TTY or add your own. A reboot is recommended when the script finishes.
 - **Notes:** Third-party installer; review the prompts before continuing.
-
-### hyprdots — Hyprdots (Prasanth)
-Aesthetic, minimal and dynamic Hyprland dots for Arch, the original project that HyDE later forked.
-
-- **Includes:** Hyprland config, Waybar, Rofi/Wofi launcher, Kitty, theming, wallpapers and a theme selector.
-- **After install:** The installer runs a guided interactive setup and installs packages from the official repos and the AUR. It backs up and replaces existing configuration files in `~/.config`. When it finishes you get a themed, ready-to-use desktop. No login manager is installed; start Hyprland manually or add one.
-- **Notes:** Interactive installer; read the prompts.
 
 ### ml4w — ML4W dotfiles
 The ML4W OS dotfiles: a polished, beginner-friendly Hyprland desktop by Stephan Raabe.
@@ -395,6 +411,9 @@ Open **Plugins & QoL** from the main menu.
   multi-select list; the launcher runs `hyprpm enable ...` and `hyprpm reload`.
 - Presets other than **Minimal** build these plugins silently in the background;
   the TUI prints nothing about it.
+- **Hyprmod** (the GTK4/libadwaita Hyprland settings app) is installed
+  automatically in all non-minimal presets, silently. You can also install it
+  on demand with **Install Hyprmod** in this menu.
 
 ### QoL packages
 
@@ -504,7 +523,7 @@ command=caelestia install
 
 # any mode: declare the login manager this dots needs
 login_manager=greetd
-login_manager_pkgs=greetd tuigreet
+login_manager_pkgs=greetd greetd-tuigreet
 login_manager_cmd=Hyprland
 ```
 
@@ -535,7 +554,7 @@ login_manager_cmd=Hyprland
 | `needs_aur` | `yes` to make sure an AUR helper exists before an installer |
 | `backup_config` | `yes` to back up `~/.config` before an unknown installer/command |
 | `login_manager` | Login manager the dots needs (`greetd`); presets skip their own |
-| `login_manager_pkgs` | Packages for the login manager (default `greetd tuigreet`) |
+| `login_manager_pkgs` | Packages for the login manager (default `greetd greetd-tuigreet`) |
 | `login_manager_cmd` | Session command for greetd (default `Hyprland`) |
 | `command` | Shell command to run (command mode) |
 

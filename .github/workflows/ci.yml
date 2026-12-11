@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - name: Syntax and shellcheck
+        run: |
+          for f in launcher.sh lib/*.sh bin/* tests/*.sh; do bash -n "$f"; done
+          shellcheck -S error -x launcher.sh lib/*.sh bin/*
+      - name: Tests
+        run: |
+          bash tests/smoke.sh
+          bash tests/ownership.sh

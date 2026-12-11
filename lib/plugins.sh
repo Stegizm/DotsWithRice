@@ -26,6 +26,11 @@ install_hypr_essentials() {
 
   log "hyprpm: building official plugins"
   hyprpm update --system-headers >>"$LOG_FILE" 2>&1 || logw "hyprpm plugin build failed."
+
+  if ! pkg_installed hyprmod; then
+    log "installing hyprmod (quiet)"
+    pkg_install_aur_quiet hyprmod || logw "hyprmod could not be installed."
+  fi
 }
 
 # --- Interactive plugin actions -------------------------------------------
@@ -47,6 +52,21 @@ hypr_plugins_build() {
     ok "Official Hyprland plugins are built."
   else
     warn "Plugin build failed; check the output above."
+  fi
+}
+
+install_hyprmod() {
+  if pkg_installed hyprmod; then
+    ok "Hyprmod is already installed."
+    return 0
+  fi
+  ensure_aur_helper || { warn "An AUR helper is required for hyprmod."; return 1; }
+  info "Installing hyprmod (AUR)..."
+  if "$AUR_HELPER" -S --needed --noconfirm hyprmod; then
+    ok "Hyprmod installed."
+  else
+    warn "Hyprmod install failed."
+    return 1
   fi
 }
 
@@ -201,12 +221,14 @@ plugins_menu() {
       "Build/refresh official Hyprland plugins (hyprpm)" \
       "Enable Hyprland plugins (requires a running session)" \
       "Install QoL packages" \
+      "Install Hyprmod (Hyprland settings app)" \
       "Back" || return 0
     case $MENU_RESULT in
       0) hypr_plugins_build ;;
       1) hypr_plugins_enable ;;
       2) plugins_qol_menu ;;
-      3) return 0 ;;
+      3) install_hyprmod ;;
+      4) return 0 ;;
     esac
     ui_pause
   done
