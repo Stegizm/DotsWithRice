@@ -4,7 +4,7 @@
 
 : "${APP_NAME:=DWR Launcher}"
 : "${APP_ID:=dwr}"
-: "${APP_VERSION:=0.3.0}"
+: "${APP_VERSION:=0.3.1}"
 : "${ROOT_DIR:=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/$APP_ID"

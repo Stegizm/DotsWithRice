@@ -155,11 +155,16 @@ do_uninstall() {
   pkg_remove_interactive "$OWNED_PKGS"
   dots_uninstall
 
+  local keep_gpu=0
   detect_gpus
   if [[ -n ${DGPU_CARD:-} ]]; then
     if confirm "Keep the GPU/power settings?" y; then
+      keep_gpu=1
       gpu_apply_managed
     fi
+  fi
+  if (( ! keep_gpu )); then
+    power_restore_disabled
   fi
 }
 

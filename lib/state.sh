@@ -2,12 +2,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # DWR Launcher - state and ownership tracking
 
+declare -gA _STATE_PATHS=()
+declare -gA _STATE_PKGS=()
+declare -gA _STATE_DIRS=()
+
 state_init() {
   mkdir -p "$STATE_DIR" "$LOG_DIR" "$BACKUP_ROOT"
   : >>"$STATE_FILE"
   : >>"$OWNED_PATHS"
   : >>"$OWNED_PKGS"
   : >>"$CREATED_DIRS"
+
+  _STATE_PATHS=()
+  _STATE_PKGS=()
+  _STATE_DIRS=()
+  local x
+  while IFS= read -r x; do [[ -n $x ]] && _STATE_PATHS["$x"]=1; done <"$OWNED_PATHS"
+  while IFS= read -r x; do [[ -n $x ]] && _STATE_PKGS["$x"]=1; done <"$OWNED_PKGS"
+  while IFS= read -r x; do [[ -n $x ]] && _STATE_DIRS["$x"]=1; done <"$CREATED_DIRS"
 }
 
 state_get() {
@@ -39,15 +51,38 @@ state_unset() {
 state_active() { state_get active_dots ""; }
 state_active_name() { state_get active_name ""; }
 
-state_add_path() { (( DRY_RUN )) && return 0; : >>"$OWNED_PATHS"; grep -Fxq -- "$1" "$OWNED_PATHS" 2>/dev/null || printf '%s\n' "$1" >>"$OWNED_PATHS"; }
-state_add_pkg()  { (( DRY_RUN )) && return 0; : >>"$OWNED_PKGS";  grep -Fxq -- "$1" "$OWNED_PKGS" 2>/dev/null  || printf '%s\n' "$1" >>"$OWNED_PKGS"; }
-state_add_dir()  { (( DRY_RUN )) && return 0; : >>"$CREATED_DIRS"; grep -Fxq -- "$1" "$CREATED_DIRS" 2>/dev/null || printf '%s\n' "$1" >>"$CREATED_DIRS"; }
+state_add_path() {
+  (( DRY_RUN )) && return 0
+  local p=$1
+  [[ -n ${_STATE_PATHS["$p"]:-} ]] && return 0
+  _STATE_PATHS["$p"]=1
+  printf '%s\n' "$p" >>"$OWNED_PATHS"
+}
+
+state_add_pkg() {
+  (( DRY_RUN )) && return 0
+  local p=$1
+  [[ -n ${_STATE_PKGS["$p"]:-} ]] && return 0
+  _STATE_PKGS["$p"]=1
+  printf '%s\n' "$p" >>"$OWNED_PKGS"
+}
+
+state_add_dir() {
+  (( DRY_RUN )) && return 0
+  local p=$1
+  [[ -n ${_STATE_DIRS["$p"]:-} ]] && return 0
+  _STATE_DIRS["$p"]=1
+  printf '%s\n' "$p" >>"$CREATED_DIRS"
+}
 
 state_clear_owned() {
   (( DRY_RUN )) && return 0
   : >"$OWNED_PATHS"
   : >"$OWNED_PKGS"
   : >"$CREATED_DIRS"
+  _STATE_PATHS=()
+  _STATE_PKGS=()
+  _STATE_DIRS=()
 }
 
 state_clear_active() {

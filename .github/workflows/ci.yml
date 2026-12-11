@@ -9,6 +9,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify bundled assets
+        run: |
+          test -x bin/game-run
+          test -x bin/gpu-doctor
+          test -x bin/gpu-mode
+          test -f assets/logo.png
       - name: Install shellcheck
         run: sudo apt-get update && sudo apt-get install -y shellcheck
       - name: Syntax and shellcheck

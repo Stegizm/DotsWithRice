@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.3.1 — RC
+
+### Fixed
+- The version in the banner is right-aligned to the terminal edge again.
+- Menus redraw with cursor-up instead of unsupported save/restore sequences,
+  fixing repeated "Main menu" headers while navigating.
+- TLP/auto-cpufreq are re-enabled on uninstall if the launcher had disabled them
+  and the user does not keep the GPU/power settings.
+
+### Changed
+- Ownership deduplication now uses in-memory associative sets instead of
+  grepping the owned files for every copied file.
+- CI explicitly checks that `bin/game-run`, `bin/gpu-doctor`, `bin/gpu-mode`
+  and `assets/logo.png` exist.
+
 ## v0.3.0 — RC
 
 ### Added
@@ -33,9 +48,7 @@
 
 ### Known limitations
 - `set -u` is not enabled globally yet (would require a wider audit).
-- Ownership path insertion is still O(n) per file on very large dotfiles sets.
-- TLP/auto-cpufreq disabled during setup are not automatically re-enabled on
-  uninstall; the launcher warns instead.
 - TUI scrolling/pagination for very small terminals, and anchor-consistent
   multi-select rendering, are still pending.
 - No `bats` unit suite yet; CI runs syntax, self-test, smoke and ownership tests.
+- No AUR PKGBUILD yet.

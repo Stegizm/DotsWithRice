@@ -6,12 +6,22 @@ ui_clear() { [[ -t 1 ]] && printf '\033[H\033[2J'; }
 ui_hr() { printf '%s\n' "${C_DIM}------------------------------------------------------------${C_RESET}"; }
 
 ui_banner() {
+  local cols left right pad
   printf '%s\n' "${C_MAG}${C_BOLD}"
   printf '%s\n' "  ╔╦╗╦ ╦╦═╗   ╦  ╔═╗╦ ╦╔╗╔╔═╗╦ ╦╔═╗╦═╗"
   printf '%s\n' "   ║║║║║╠╦╝   ║  ╠═╣║ ║║║║║  ╠═╣║╣ ╠╦╝"
   printf '%s\n' "  ═╩╝╚╩╝╩╚═   ╩═╝╩ ╩╚═╝╝╚╝╚═╝╩ ╩╚═╝╩╚═${C_RESET}"
   printf '%s\n' "${C_DIM}  Hyprland dots installer + hybrid GPU helper${C_RESET}"
-  printf '%s\n' "${C_DIM}  Arch • Arch-based distros    |    v$APP_VERSION${C_RESET}"
+  cols=$(tput cols 2>/dev/null || echo 80)
+  [[ $cols =~ ^[0-9]+$ ]] || cols=80
+  left="Arch • Arch-based distros"
+  right="|  v$APP_VERSION"
+  pad=$(( cols - 2 - ${#left} - ${#right} - 2 ))
+  if (( cols >= 50 && pad > 1 )); then
+    printf '%s\n' "${C_DIM}  ${left}$(printf '%*s' "$pad" '')${right}${C_RESET}"
+  else
+    printf '%s\n' "${C_DIM}  ${left}    |    v$APP_VERSION${C_RESET}"
+  fi
   printf '\n'
 }
 
@@ -83,8 +93,8 @@ ui_menu() {
     done
   fi
 
+  local menu_lines=$((n + 6))
   printf '\033[?25l'
-  printf '\033[s'   # save the anchor position
   _ui_menu_draw "$title" "$sel" "${opts[@]}"
   while true; do
     IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
@@ -111,8 +121,8 @@ ui_menu() {
     esac
     (( sel < 0 )) && sel=$((n-1))
     (( sel >= n )) && sel=0
-    printf '\033[u'   # restore anchor
-    printf '\033[J'   # clear only the menu area
+    printf '\033[%dA' "$menu_lines"
+    printf '\033[J'
     _ui_menu_draw "$title" "$sel" "${opts[@]}"
   done
   printf '\033[?25h'

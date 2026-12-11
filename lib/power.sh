@@ -45,13 +45,38 @@ power_setup() {
       warn "PPD not installed; keeping the current power management."
       return 0
     fi
-    as_root systemctl disable --now tlp.service 2>/dev/null || true
-    as_root systemctl disable --now auto-cpufreq.service 2>/dev/null || true
+    if (( TLP_ACTIVE )); then
+      as_root systemctl disable --now tlp.service 2>/dev/null || true
+      state_set disabled_tlp 1
+    fi
+    if (( AUTOCPUFREQ_ACTIVE )); then
+      as_root systemctl disable --now auto-cpufreq.service 2>/dev/null || true
+      state_set disabled_autocpufreq 1
+    fi
   fi
 
   _install_list_official power-profiles-daemon || { warn "Could not install PPD."; return 0; }
   as_root systemctl enable --now power-profiles-daemon.service 2>/dev/null || true
   power_balanced
+}
+
+power_restore_disabled() {
+  if [[ $(state_get disabled_tlp 0) == 1 ]]; then
+    state_set disabled_tlp 0
+    if systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then
+      as_root systemctl disable --now power-profiles-daemon.service 2>/dev/null || true
+    fi
+    as_root systemctl enable --now tlp.service 2>/dev/null || true
+    ok "Restored TLP."
+  fi
+  if [[ $(state_get disabled_autocpufreq 0) == 1 ]]; then
+    state_set disabled_autocpufreq 0
+    if systemctl is-active --quiet power-profiles-daemon 2>/dev/null; then
+      as_root systemctl disable --now power-profiles-daemon.service 2>/dev/null || true
+    fi
+    as_root systemctl enable --now auto-cpufreq.service 2>/dev/null || true
+    ok "Restored auto-cpufreq."
+  fi
 }
 
 power_status() {
