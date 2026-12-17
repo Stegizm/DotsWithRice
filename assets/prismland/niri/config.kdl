@@ -1,0 +1,31 @@
+// PrismLand starter Niri config (managed by DWR Launcher)
+spawn-at-startup "dms" "run"
+
+environment {
+    XDG_CURRENT_DESKTOP "niri"
+    QT_QPA_PLATFORM "wayland"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    QT_QPA_PLATFORMTHEME "gtk3"
+    QT_QPA_PLATFORMTHEME_QT6 "gtk3"
+}
+
+include optional=true "dms/colors.kdl"
+include optional=true "dms/layout.kdl"
+include optional=true "dms/alttab.kdl"
+include optional=true "dms/animations.kdl"
+include optional=true "dms/binds.kdl"
+
+layout {
+    gaps 5
+    background-color "transparent"
+}
+
+layer-rule {
+    match namespace="^quickshell$"
+    place-within-backdrop true
+}
+
+binds {
+    Mod+Return { spawn "kitty"; }
+    Mod+T { spawn "kitty"; }
+}

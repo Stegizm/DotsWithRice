@@ -33,6 +33,37 @@ install_hypr_essentials() {
   fi
 }
 
+# --- Compositor essentials -------------------------------------------------
+install_niri_essentials() {
+  info "Installing Niri + Dux Shell..."
+  pkg_install_official niri dux-shell xdg-desktop-portal-gtk xdg-desktop-portal-gnome \
+    || warn "Could not install Niri/Dux packages."
+}
+
+install_compositor_essentials() {
+  case ${COMPOSITOR:-hyprland} in
+    niri)
+      pkg_install_official_quiet niri dux-shell xdg-desktop-portal-gtk xdg-desktop-portal-gnome \
+        || logw "Could not install Niri/Dux essentials."
+      ;;
+    *)
+      install_hypr_essentials
+      ;;
+  esac
+}
+
+niri_dux_setup() {
+  if [[ -z ${NIRI_SOCKET:-} ]]; then
+    warn "Run this inside a Niri session."
+    return 1
+  fi
+  have dms || { warn "Dux Shell (dms) is not installed."; return 1; }
+  info "Configuring Dux Shell for Niri..."
+  dms setup || warn "dms setup reported an error."
+  niri validate || warn "niri validate reported an error."
+  ok "Dux Shell configuration applied. Restart it with: dms restart"
+}
+
 # --- Interactive plugin actions -------------------------------------------
 hypr_plugins_build() {
   if ! have hyprpm; then
@@ -157,11 +188,21 @@ _qol_category_items() {
   esac
 }
 
+_qol_is_hypr_only() {
+  case $1 in
+    hyprlock|hypridle|hyprpaper|hyprpicker|hyprsunset|hyprpolkitagent) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 _qol_install_category() {
   local c=$1 line pkg desc
   local -a pkgs=() labels=()
   while IFS='|' read -r pkg desc; do
     [[ -n $pkg ]] || continue
+    if [[ ${COMPOSITOR:-hyprland} == niri ]] && _qol_is_hypr_only "$pkg"; then
+      continue
+    fi
     pkgs+=("$pkg")
     if pkg_installed "$pkg"; then
       labels+=("$pkg - $desc [installed]")
@@ -192,6 +233,9 @@ plugins_qol_menu() {
       total=0; inst=0
       while IFS='|' read -r pkg _; do
         [[ -n $pkg ]] || continue
+        if [[ ${COMPOSITOR:-hyprland} == niri ]] && _qol_is_hypr_only "$pkg"; then
+          continue
+        fi
         ((total++))
         pkg_installed "$pkg" && ((inst++))
       done < <(_qol_category_items "$c")
@@ -209,6 +253,28 @@ plugins_qol_menu() {
 # --- Plugins & QoL menu ----------------------------------------------------
 plugins_menu() {
   local hp sess
+  if [[ ${COMPOSITOR:-hyprland} == niri ]]; then
+    while true; do
+      ui_header
+      ui_title "Plugins & QoL"
+      sess="no"
+      [[ -n ${NIRI_SOCKET:-} ]] && sess="yes"
+      printf '  Compositor: niri    Niri session: %s\n\n' "$sess"
+      ui_menu "Plugins & QoL" \
+        "Install Niri/Dux essentials (niri, dux-shell, portals)" \
+        "Configure Dux Shell (dms setup, requires a Niri session)" \
+        "Install QoL packages" \
+        "Back" || return 0
+      case $MENU_RESULT in
+        0) install_niri_essentials ;;
+        1) niri_dux_setup ;;
+        2) plugins_qol_menu ;;
+        3) return 0 ;;
+      esac
+      ui_pause
+    done
+  fi
+
   while true; do
     ui_header
     ui_title "Plugins & QoL"

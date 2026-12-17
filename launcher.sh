@@ -17,6 +17,7 @@ unset _f
 settings_load
 gpu_init
 state_init
+COMPOSITOR=$(state_get compositor "${COMPOSITOR:-hyprland}")
 
 cleanup() {
   [[ -t 1 ]] && printf '\033[?25h'
@@ -42,6 +43,7 @@ Actions:
   --uninstall             Remove installed dots (asks about packages)
   --switch                Remove current dots and install new ones
   --preset <name>         Preset for --install: minimal|daily|gaming|developer|all-in-one|custom
+  --compositor <name>     Compositor for search/installs: hyprland|niri
   --login-manager <name>  Login manager: sddm|greetd|ly|lightdm|gdm|none
   --gpu <offload|nvidia|integrated|hybrid>
                           Set the GPU mode (nvidia/integrated/hybrid use envycontrol)
@@ -297,6 +299,7 @@ do_status() {
   printf '  iGPU         : %s (%s)\n' "${IGPU_CARD:-none}" "${IGPU_VENDOR:-?}"
   printf '  dGPU         : %s (%s) / driver %s\n' "${DGPU_PCI:-none}" "${DGPU_CARD:-?}" "${NVIDIA_VERSION:-none}"
   printf '  GPU mode     : %s\n' "$(state_get gpu_mode "${GPU_MODE:-offload}")"
+  printf '  Compositor   : %s\n' "${COMPOSITOR:-hyprland}"
   printf '  PPD active   : %s\n' "${PPD_ACTIVE:-0}"
   printf '  Bootloader   : %s\n' "${BOOTLOADER:-?}"
   printf '  State dir    : %s\n' "$STATE_DIR"
@@ -372,6 +375,7 @@ main_menu() {
       "${active_name:-none}${active:+ ($active)}"
     printf '   %s•%s GPU      : %s\n' "$C_GREEN" "$C_RESET" "$gpu_line"
     printf '   %s•%s GPU mode : %s\n' "$C_GREEN" "$C_RESET" "$mode_line"
+    printf '   %s•%s Compositor: %s\n' "$C_GREEN" "$C_RESET" "${COMPOSITOR:-hyprland}"
     printf '   %s•%s Distro   : %s\n' "$C_GREEN" "$C_RESET" "$DISTRO_NAME"
     printf '   %s•%s Version  : %s\n' "$C_GREEN" "$C_RESET" "$APP_VERSION"
     printf '   %s•%s PPD      : %s\n' "$C_GREEN" "$C_RESET" "$ppd_txt"
@@ -453,6 +457,9 @@ while (($#)); do
     --preset)
       PRESET_ARG=${2:-}; shift ;;
     --preset=*) PRESET_ARG=${1#*=} ;;
+    --compositor)
+      COMPOSITOR=${2:-}; shift ;;
+    --compositor=*) COMPOSITOR=${1#*=} ;;
     --login-manager)
       LOGIN_MANAGER_CHOICE=${2:-}; shift ;;
     --login-manager=*) LOGIN_MANAGER_CHOICE=${1#*=} ;;
@@ -469,6 +476,11 @@ done
 case ${LOGIN_MANAGER_CHOICE:-} in
   ""|sddm|greetd|ly|lightdm|gdm|none) ;;
   *) die "Invalid --login-manager '$LOGIN_MANAGER_CHOICE' (sddm|greetd|ly|lightdm|gdm|none)." ;;
+esac
+
+case ${COMPOSITOR:-hyprland} in
+  hyprland|niri) ;;
+  *) die "Invalid --compositor '$COMPOSITOR' (hyprland|niri)." ;;
 esac
 
 case $ACTION in

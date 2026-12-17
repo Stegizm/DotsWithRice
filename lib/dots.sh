@@ -104,6 +104,8 @@ manifest_preview() {
   printf '  Installer   : %s %s\n' "${M[installer]:-none}" "${M[installer_args]:-}"
   printf '  Command     : %s\n' "${M[command]:-none}"
   printf '  Post-hook   : %s\n' "${M[post]:-none}"
+  printf '  Compositor  : %s\n' "${M[compositor]:-${COMPOSITOR:-hyprland}}"
+  printf '  Recommended : %s\n' "${M[recommended_preset]:-none}"
   printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   printf '  Login mgr   : %s\n' "${M[login_manager]:-none}"
   ui_hr
@@ -123,13 +125,15 @@ choose_preset() {
   fi
   ui_header
   ui_title "Installation preset"
-  printf '  Dots are installed in every preset; the preset adds supporting packages.\n\n'
+  printf '  Dots are installed in every preset; the preset adds supporting packages.\n'
+  [[ -n ${M[recommended_preset]:-} ]] && printf '  Recommended preset for this dots: %s\n' "${M[recommended_preset]}"
+  printf '\n'
   ui_menu "Choose an installation preset" \
     "Minimal - dots only, no extra packages" \
     "Daily driver - audio, network, portals, fonts, terminal, login manager" \
-    "Gaming - daily driver + gamemode, mangohud, gamescope, 32-bit" \
+    "Gaming - daily driver + full gaming stack (Steam, Wine, Mangohud, 32-bit)" \
     "Developer - daily driver + base-devel, git, neovim, tmux, CLI tools" \
-    "All-in-one - daily driver + gaming tools + developer tools" \
+    "All-in-one - daily driver + full gaming stack + developer tools" \
     "Custom - ask me for each optional component" || return 1
   case $MENU_RESULT in
     0) PRESET=minimal ;;
@@ -146,17 +150,18 @@ preset_summary() {
   local id=$1
   ui_header
   ui_title "Ready to install"
-  printf '  Dots    : %s (%s)\n' "${M[name]:-$id}" "$id"
-  printf '  Repo    : %s\n' "${M[repo]:-local}"
-  printf '  Preset  : %s\n' "$PRESET"
-  printf '  Login   : %s\n' "$(login_manager_summary)"
+  printf '  Dots       : %s (%s)\n' "${M[name]:-$id}" "$id"
+  printf '  Repo       : %s\n' "${M[repo]:-local}"
+  printf '  Compositor : %s\n' "${COMPOSITOR:-hyprland}"
+  printf '  Preset     : %s\n' "$PRESET"
+  printf '  Login      : %s\n' "$(login_manager_summary)"
   case $PRESET in
-    minimal)   printf '  Extras  : none\n' ;;
-    daily)     printf '  Extras  : desktop stack, chosen login manager\n' ;;
-    gaming)    printf '  Extras  : desktop stack, gaming tools, 32-bit, chosen login manager\n' ;;
-    developer) printf '  Extras  : desktop stack, dev tools, chosen login manager\n' ;;
-    all-in-one) printf '  Extras  : desktop stack, gaming tools, 32-bit, dev tools, chosen login manager\n' ;;
-    custom)    printf '  Extras  : prompted individually\n' ;;
+    minimal)   printf '  Extras     : none\n' ;;
+    daily)     printf '  Extras     : desktop stack, chosen login manager\n' ;;
+    gaming)    printf '  Extras     : desktop stack, full gaming stack, chosen login manager\n' ;;
+    developer) printf '  Extras     : desktop stack, dev tools, chosen login manager\n' ;;
+    all-in-one) printf '  Extras     : desktop stack, full gaming stack, dev tools, chosen login manager\n' ;;
+    custom)    printf '  Extras     : prompted individually\n' ;;
   esac
   printf '  Upgrade : full system upgrade before install\n'
   ui_hr
@@ -204,9 +209,9 @@ apply_preset() {
       ;;
   esac
 
-  # Hyprland + hyprpm + official plugins: silent, and not in the minimal preset.
+  # Compositor essentials: silent, and not in the minimal preset.
   if [[ $PRESET != minimal ]]; then
-    install_hypr_essentials
+    install_compositor_essentials
   fi
 }
 
@@ -333,12 +338,68 @@ install_base_stack() {
 }
 
 install_game_pkgs() {
-  info "Installing gaming tools..."
-  ensure_multilib || warn "multilib unavailable; 32-bit packages will be skipped."
-  _install_list_official gamemode mangohud gamescope || warn "Some gaming packages could not be installed."
+  info "Installing the full gaming stack (this can take a while)..."
+  ensure_multilib || warn "multilib is unavailable; 32-bit and Steam packages may be skipped."
+
+  local -a gaming64=(
+    lutris mangohud goverlay gamescope winetricks protontricks
+    vulkan-icd-loader vulkan-tools giflib openal
+    gst-plugins-base-libs mpg123 alsa-plugins gnutls v4l-utils
+    libgpg-error sqlite ocl-icd libva gtk3 ttf-liberation
+  )
+  local -a gaming32=(
+    steam umu-launcher lib32-mesa lib32-mangohud lib32-vulkan-icd-loader
+    lib32-pipewire lib32-libpulse lib32-alsa-plugins lib32-gnutls
+    lib32-libgpg-error lib32-sqlite lib32-ocl-icd lib32-libva lib32-gtk3
+  )
+  local -a gaming_aur=(lib32-giflib lib32-openal lib32-gst-plugins-base-libs lib32-mpg123 lib32-v4l-utils)
+
+  pkg_install_official "${gaming64[@]}" || warn "Some gaming packages could not be installed."
   if (( MULTILIB )); then
-    _install_list_official lib32-gamemode lib32-mangohud || warn "Some 32-bit packages could not be installed."
+    pkg_install_official "${gaming32[@]}" || warn "Some 32-bit gaming packages could not be installed."
+  else
+    warn "multilib disabled: skipping Steam/32-bit gaming packages."
   fi
+
+  local have_aur=0
+  if (( MULTILIB )); then
+    ensure_aur_helper nonfatal && have_aur=1 || warn "AUR helper missing; skipping AUR gaming packages."
+  fi
+
+  if (( have_aur )); then
+    pkg_install_aur "${gaming_aur[@]}" || warn "Some AUR gaming packages could not be installed."
+  fi
+
+  # CachyOS-native packages when available, Arch/AUR fallbacks otherwise.
+  if pacman -Si heroic-games-launcher-bin >/dev/null 2>&1; then
+    pkg_install_official heroic-games-launcher-bin || warn "heroic-games-launcher-bin could not be installed."
+  elif (( have_aur )); then
+    pkg_install_aur heroic-games-launcher-bin || warn "heroic-games-launcher-bin (AUR) could not be installed."
+  fi
+
+  if pacman -Si faugus-launcher >/dev/null 2>&1; then
+    pkg_install_official faugus-launcher || warn "faugus-launcher could not be installed."
+  elif (( have_aur )); then
+    pkg_install_aur faugus-launcher-bin || warn "faugus-launcher-bin (AUR) could not be installed."
+  fi
+
+  if (( MULTILIB )); then
+    if pacman -Si wine-cachyos >/dev/null 2>&1; then
+      pkg_install_official wine-cachyos || warn "wine-cachyos could not be installed."
+    else
+      pkg_install_official wine-staging || warn "wine-staging could not be installed."
+    fi
+
+    if pacman -Si proton-cachyos-slr >/dev/null 2>&1; then
+      pkg_install_official proton-cachyos-slr || warn "proton-cachyos-slr could not be installed."
+    elif (( have_aur )); then
+      pkg_install_aur proton-ge-custom-bin || warn "proton-ge-custom-bin (AUR) could not be installed."
+    fi
+  else
+    warn "Skipping Wine/Proton packages: multilib is required."
+  fi
+
+  ok "Gaming stack installed."
 }
 
 install_dev_stack() {
@@ -351,7 +412,7 @@ install_display_manager() {
   info "Installing SDDM..."
   pkg_install_official sddm || { warn "SDDM could not be installed."; return 1; }
   as_root systemctl enable sddm.service 2>/dev/null || true
-  warn "If the Hyprland session is missing, check /usr/share/wayland-sessions/."
+  warn "If the desktop session is missing, check /usr/share/wayland-sessions/."
 }
 
 login_manager_summary() {
@@ -415,8 +476,17 @@ disable_other_dms() {
   done
 }
 
+default_session_cmd() {
+  if [[ ${COMPOSITOR:-hyprland} == niri ]]; then
+    printf 'niri-session'
+  else
+    printf 'Hyprland'
+  fi
+}
+
 install_greetd_tuigreet() {
-  local cmd=${1:-Hyprland} content
+  local cmd=${1:-} content
+  [[ -n $cmd ]] || cmd=$(default_session_cmd)
   local -a pkgs=(greetd greetd-tuigreet)
   [[ -n ${M[login_manager_pkgs]:-} ]] && read -r -a pkgs <<< "${M[login_manager_pkgs]}"
   pkg_install_official "${pkgs[@]}" || { warn "Could not install greetd/tuigreet."; return 1; }
@@ -442,7 +512,7 @@ install_selected_login_manager() {
       ok "Login manager ready: SDDM."
       ;;
     greetd)
-      install_greetd_tuigreet Hyprland
+      install_greetd_tuigreet
       ;;
     ly)
       pkg_install_official ly || { warn "Could not install Ly."; return 1; }
@@ -494,7 +564,7 @@ install_manifest_login_manager() {
   [[ -n $lm ]] || return 0
   case $lm in
     greetd)
-      cmd=${M[login_manager_cmd]:-Hyprland}
+      cmd=${M[login_manager_cmd]:-$(default_session_cmd)}
       info "Installing the recommended login manager: greetd + tuigreet"
       install_greetd_tuigreet "$cmd"
       ;;
@@ -523,7 +593,7 @@ maybe_install_game_pkgs() {
   case ${INSTALL_GAME_PKGS:-ask} in
     yes) ans=1 ;;
     no) ans=0 ;;
-    *) confirm "Install gaming tools? (gamemode, mangohud, gamescope + 32-bit)" y && ans=1 ;;
+    *) confirm "Install the full gaming stack? (Steam, Wine, Mangohud, 32-bit, launchers)" y && ans=1 ;;
   esac
   (( ans )) && install_game_pkgs
   return 0
@@ -709,6 +779,7 @@ dots_install_selected() {
   if ! dots_eval_validate; then
     warn "Manifest evaluation fields are invalid; continuing with defaults."
   fi
+  COMPOSITOR=${M[compositor]:-${COMPOSITOR:-hyprland}}
   manifest_preview "$id"
   choose_preset || return 1
   choose_login_manager_if_needed || return 1
@@ -753,6 +824,7 @@ dots_install_selected() {
 
   state_set active_dots "$id"
   state_set active_name "${M[name]:-$id}"
+  state_set compositor "$COMPOSITOR"
   state_set gpu_mode "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   state_set installed_at "$(date -Is)"
   log "install complete id=$id mode=$mode preset=$PRESET"
@@ -1134,6 +1206,8 @@ dots_show_info() {
   printf '  Command     : %s\n' "${M[command]:-none}"
   printf '  Copy        : %s\n' "${M[copy]:-none}"
   printf '  Post-hook   : %s\n' "${M[post]:-none}"
+  printf '  Compositor  : %s\n' "${M[compositor]:-${COMPOSITOR:-hyprland}}"
+  printf '  Recommended : %s\n' "${M[recommended_preset]:-none}"
   printf '  GPU mode    : %s\n' "${M[gpu_mode]:-${GPU_MODE:-offload}}"
   printf '  Login mgr   : %s\n' "${M[login_manager]:-none}"
   ui_hr

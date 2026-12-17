@@ -196,7 +196,7 @@ search_github() {
   [[ -n ${GITHUB_TOKEN:-} ]] && hdr+=(-H "Authorization: Bearer $GITHUB_TOKEN")
 
   if ! curl -fsSL "${hdr[@]}" --get \
-      --data-urlencode "q=$query hyprland dotfiles" \
+      --data-urlencode "q=$query ${COMPOSITOR:-hyprland} dotfiles" \
       --data 'sort=stars' --data 'order=desc' --data 'per_page=15' \
       https://api.github.com/search/repositories -o "$cache"; then
     rm -f "$cache"
@@ -263,6 +263,7 @@ search_prepare_github_manifest() {
     printf 'installer=%s\n' "$inst"
     printf 'multilib=yes\n'
     printf 'gpu_mode=offload\n'
+    printf 'compositor=%s\n' "${COMPOSITOR:-hyprland}"
     printf 'backup_config=yes\n'
     printf 'type=dots\n'
     printf 'difficulty=hard\n'

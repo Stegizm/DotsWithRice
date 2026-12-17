@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# PrismLand first-run setup: generate DMS fragments and validate Niri.
+set -euo pipefail
+
+if [[ -z ${NIRI_SOCKET:-} ]]; then
+  echo "Run PrismLand setup inside a Niri session (after logging in)." >&2
+  exit 1
+fi
+
+if ! command -v dms >/dev/null 2>&1; then
+  echo "Dux Shell (dms) is not installed." >&2
+  exit 1
+fi
+
+echo "Configuring Dux Shell for Niri..."
+dms setup
+niri validate
+echo "PrismLand is ready. Restart the shell with: dms restart"

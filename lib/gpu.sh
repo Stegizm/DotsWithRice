@@ -89,26 +89,26 @@ gpu_write_env_offload() {
   if [[ ${IGPU_VENDOR:-} == 0x8086 ]]; then libva=iHD; else libva=radeonsi; fi
   icd=$(_find_igpu_icd)
   egl=/usr/share/glvnd/egl_vendor.d/50_mesa.json
-  content="# Managed by DWR Launcher - desktop renders on the iGPU
-AQ_DRM_DEVICES=/dev/dri/${IGPU_CARD}
-LIBVA_DRIVER_NAME=$libva"
+  content="# Managed by DWR Launcher - desktop renders on the iGPU"
+  [[ ${COMPOSITOR:-hyprland} == hyprland ]] && content+=$'\n'"AQ_DRM_DEVICES=/dev/dri/${IGPU_CARD}"
+  content+=$'\n'"LIBVA_DRIVER_NAME=$libva"
   [[ -e $egl ]] && content+=$'\n'"__EGL_VENDOR_LIBRARY_FILENAMES=$egl"
   [[ -n $icd ]] && content+=$'\n'"VK_DRIVER_FILES=$icd"
   write_managed_file "$GPU_ENV_FILE" "$content"
   state_set gpu_mode offload
-  ok "Environment set to the iGPU (offload). Launch games with: game-run."
+  ok "Environment set to the iGPU (offload, ${COMPOSITOR:-hyprland}). Launch games with: game-run."
 }
 
 gpu_write_env_nvidia() {
   local content
-  content="# Managed by DWR Launcher - NVIDIA-only session
-AQ_DRM_DEVICES=/dev/dri/${DGPU_CARD}
-GBM_BACKEND=nvidia-drm
+  content="# Managed by DWR Launcher - NVIDIA-only session"
+  [[ ${COMPOSITOR:-hyprland} == hyprland ]] && content+=$'\n'"AQ_DRM_DEVICES=/dev/dri/${DGPU_CARD}"
+  content+=$'\n'"GBM_BACKEND=nvidia-drm
 LIBVA_DRIVER_NAME=nvidia
 __GLX_VENDOR_LIBRARY_NAME=nvidia"
   write_managed_file "$GPU_ENV_FILE" "$content"
   state_set gpu_mode nvidia
-  ok "Environment set to the NVIDIA GPU (full mode)."
+  ok "Environment set to the NVIDIA GPU (full mode, ${COMPOSITOR:-hyprland})."
 }
 
 gpu_apply_managed() {
@@ -136,7 +136,7 @@ gpu_apply_managed() {
   esac
 
   power_setup
-  info "GPU mode: $mode | iGPU: ${IGPU_CARD:-?} | dGPU: ${DGPU_PCI:-?}"
+  info "GPU mode: $mode | compositor: ${COMPOSITOR:-hyprland} | iGPU: ${IGPU_CARD:-?} | dGPU: ${DGPU_PCI:-?}"
   info "A reboot is recommended for the changes to take effect."
 }
 

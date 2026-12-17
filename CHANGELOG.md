@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.3.3 — RC
+
+### Added
+- Niri support through a compositor abstraction (`compositor=hyprland|niri`).
+- Niri + Dux Shell essentials (`niri`, `dux-shell`, Niri portals) instead of
+  hyprpm/hyprmod for Niri dots.
+- `niri-session` login support for greetd and compositor-aware login manager
+  handling.
+- PrismLand DWR profile: Niri + Dux Shell + starter config + `prismland-setup`
+  helper, with greetd + tuigreet and the all-in-one preset recommendation.
+- Full gaming stack in the Gaming and All-in-one presets, with CachyOS-native
+  packages and Arch/AUR fallbacks.
+- `--compositor niri` and compositor-aware GitHub search queries.
+
+### Changed
+- GPU environment for Niri omits Hyprland-only `AQ_DRM_DEVICES`.
+- Hyprland-only QoL packages are hidden from the Niri QoL menu.
+- Plugins & QoL offers Dux Shell setup on Niri.
+
 ## v0.3.2 — RC
 
 ### Added

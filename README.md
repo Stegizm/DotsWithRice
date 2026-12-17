@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-RC-yellow)
-![version](https://img.shields.io/badge/version-0.3.2-blue)
+![version](https://img.shields.io/badge/version-0.3.3-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20Arch--based%20distros-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -30,6 +30,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Bundled dots collections](#bundled-dots-collections)
 - [Collection details](#collection-details)
 - [Search](#search)
+- [Niri and PrismLand](#niri-and-prismland)
 - [Plugins & QoL](#plugins--qol)
 - [How it works](#how-it-works)
 - [Switching dots and ownership](#switching-dots-and-ownership)
@@ -67,6 +68,8 @@ another without losing your own files, and every destructive step is backed up.
 - **Preset-driven installs** — Minimal, Daily driver, Gaming, Developer, All-in-one, or Custom.
 - **Hyprland plugins & QoL** — `hyprpm` plugin build/enable plus a multi-select
   quality-of-life package installer under the **Plugins & QoL** menu.
+- **Niri support** — compositor-aware presets, Niri + Dux Shell essentials,
+  `niri-session` login and a ready PrismLand profile.
 - **Ownership tracking** — only files placed by the launcher are removed on switch;
   your own files are preserved.
 - **Hybrid GPU support** — desktop on the iGPU, games on the NVIDIA dGPU via PRIME
@@ -130,8 +133,9 @@ Main menu:
 Install dots
 Switch dots - remove current, install new
 Uninstall dots - clean the current setup
+Search dots - local registry and GitHub
 GPU / power settings - offload, full mode, diagnostics
-Plugins & QoL - hyprpm plugins and quality-of-life packages
+Plugins & QoL - plugins, Dux Shell setup and quality-of-life packages
 Status and diagnostics - system summary
 Settings - default behavior
 Exit
@@ -148,7 +152,9 @@ installs, and `q` cancels.
 | `./launcher.sh --list` | List dots collections with evaluation |
 | `./launcher.sh --info <id\|ref>` | Show details and evaluation for one entry |
 | `./launcher.sh --search <word>` | Search local dots and GitHub |
+| `./launcher.sh --search <word> --compositor niri` | Search Niri dots on GitHub |
 | `./launcher.sh --install <id\|ref>` | Install dots (id, manifest path, or URL) |
+| `./launcher.sh --compositor niri` | Use Niri for compositor-aware actions |
 | `./launcher.sh --install end4 --preset gaming` | Install with a preset, non-interactively |
 | `./launcher.sh --install end4 --preset daily --login-manager greetd` | Pick the login manager non-interactively |
 | `./launcher.sh --switch` | Remove current dots and install new ones |
@@ -176,9 +182,9 @@ packages are installed alongside the dots.
 |--------|--------------|
 | **Minimal** | Dots only. Still asks you to choose a login manager if none is present. |
 | **Daily driver** | Base desktop stack (PipeWire, NetworkManager, Bluetooth, portals, fonts, Kitty) and the chosen login manager. |
-| **Gaming** | Daily driver + `gamemode`, `mangohud`, `gamescope` and 32-bit variants. |
+| **Gaming** | Daily driver + the full gaming stack (Steam, Lutris, Heroic/Faugus, Mangohud, Goverlay, Gamescope, Wine, Proton, 32-bit libraries and launchers). |
 | **Developer** | Daily driver + `base-devel`, `git`, `neovim`, `tmux`, `ripgrep`, `fd`, `fzf`, `jq`. |
-| **All-in-one** | Daily driver + gaming tools + developer tools. |
+| **All-in-one** | Daily driver + full gaming stack + developer tools. |
 | **Custom** | Prompts individually for each optional component. |
 
 Example:
@@ -189,11 +195,12 @@ Example:
 ./launcher.sh --install end4 --preset minimal --dry-run
 ```
 
-All presets except **Minimal** silently install `hyprpm` (which pulls Hyprland),
-build the official plugin repository, and install `hyprmod` (the Hyprland
-settings app) — nothing is printed in the TUI. The minimal preset stays
-dots-only. Other QoL packages are never installed by presets; use the
-Plugins & QoL menu instead.
+For **Hyprland** dots, all presets except **Minimal** silently install `hyprpm`
+(which pulls Hyprland), build the official plugin repository, and install
+`hyprmod` (the Hyprland settings app). For **Niri** dots they install `niri`,
+`dux-shell` and the Niri portals instead. Nothing is printed in the TUI. The
+minimal preset stays dots-only. Other QoL packages are never installed by
+presets; use the Plugins & QoL menu instead.
 
 If a dots declares its own login manager (for example Caelestia uses greetd),
 the presets skip the login manager picker and the launcher installs the declared
@@ -219,7 +226,8 @@ After choosing a preset, the launcher checks for a display manager:
 
 Conflicting display managers are disabled and the chosen service is enabled.
 For greetd, the launcher writes `/etc/greetd/config.toml` with
-`tuigreet --time --remember --cmd Hyprland`.
+`tuigreet --time --remember --cmd Hyprland` for Hyprland dots and
+`--cmd niri-session` for Niri dots.
 
 ---
 
@@ -231,7 +239,6 @@ Run `./launcher.sh --list` for the current registry and evaluation columns, or
 | ID | Collection | Type | Difficulty | Purpose | Ready |
 |----|------------|------|------------|---------|-------|
 | `end4` | end-4 dots-hyprland | dots | medium | aesthetic, daily, quickshell | ready |
-
 | `ml4w` | ML4W dotfiles | dots | easy | daily, beginner, productivity | ready |
 | `jakoolit` | JaKooLit Hyprland-Dots | dots | easy | daily, theming, beginner | ready |
 | `hyde` | HyDE | dots | medium | aesthetic, theming, media | ready |
@@ -246,6 +253,7 @@ Run `./launcher.sh --list` for the current registry and evaluation columns, or
 | `colorshell` | Colorshell | shell | medium | shell, theming, aesthetic | partial |
 | `noctalia` | Noctalia | shell | medium | shell, aesthetic | partial |
 | `nwg-shell` | nwg-shell | meta | easy | daily, accessibility, productivity | ready |
+| `prismland` | PrismLand | meta | easy | daily, aesthetic | ready |
 
 `type` explains what an entry is:
 
@@ -391,6 +399,13 @@ nwg-shell: a GTK3 shell and meta package that also works with Hyprland, installe
 - **After install:** The launcher installs the nwg-shell meta package plus Hyprland and the Hyprland dock, then runs `nwg-shell-installer --all` to copy the default configuration into `~/.config`. The packages come from the official repos, so they are stable and easy to update. The shell is keyboard- and accessibility-friendly and works on sway and Hyprland. Log out and back in, or reboot, to see it.
 - **Notes:** Official repos; sway and Hyprland.
 
+### prismland — PrismLand
+PrismLand: a friendly Niri desktop powered by Dux Shell, with ready presets and gaming packages.
+
+- **Includes:** Niri, Dux Shell (`dux-shell` / `dms`), Niri portals, a PrismLand `niri/config.kdl` and a `prismland-setup` helper.
+- **After install:** The launcher installs Niri, Dux Shell and portals, copies the PrismLand config, and installs greetd + tuigreet launching `niri-session`. After the first Niri login, run `prismland-setup` once to generate the DMS fragments and validate the config. The recommended preset is **all-in-one**.
+- **Notes:** This is a DWR profile (no separate ISO or package repository yet). Dux Shell provides the bar, launcher, lock screen and OSDs.
+
 ### example — Example manifest (demo)
 A harmless demo entry used to test the launcher without touching your real desktop.
 
@@ -429,8 +444,9 @@ filter, and `i` still shows the info screen.
 
 When a word is given, the launcher also asks GitHub for repositories:
 
-- `api.github.com/search/repositories` with `<word> hyprland dotfiles`,
-  sorted by stars, first 15 results.
+- `api.github.com/search/repositories` with `<word> <compositor> dotfiles`,
+  sorted by stars, first 15 results. The compositor defaults to `hyprland`;
+  pass `--compositor niri` (or use the PrismLand profile) to search Niri dots.
 - JSON is read with `jq`, else `python3`. If neither exists, GitHub search
   stops with a clear message and local search still works.
 - `curl --get --data-urlencode` builds the query safely.
@@ -449,6 +465,42 @@ temporary manifest (`type=dots`, `difficulty=hard`, `readiness=manual`,
 it runs the installer. `--dry-run` lets you inspect the plan first. If the repo
 has no supported installer, nothing is installed and only the repo link is
 shown.
+
+---
+
+## Niri and PrismLand
+
+The launcher is compositor-aware. A manifest can set `compositor=niri` (default
+is `hyprland`), which changes the essentials, login session and environment:
+
+| | Hyprland | Niri |
+|---|---|---|
+| Essentials | `hyprpm`, official plugins, `hyprmod` | `niri`, `dux-shell`, Niri portals |
+| greetd command | `Hyprland` | `niri-session` |
+| GPU env | `AQ_DRM_DEVICES` + iGPU pins | iGPU pins only (no `AQ_DRM_DEVICES`) |
+| Plugins & QoL | hyprpm/hyprmod actions | Dux Shell setup + QoL |
+
+**PrismLand** is a ready DWR profile for Niri + Dux Shell:
+
+```bash
+./launcher.sh --install prismland --preset all-in-one
+```
+
+It installs Niri, Dux Shell and portals, copies a starter
+`~/.config/niri/config.kdl`, installs greetd + tuigreet with `niri-session`, and
+leaves `prismland-setup` in `~/.local/bin`. After the first Niri login, run:
+
+```bash
+prismland-setup
+```
+
+This runs `dms setup` (generates the DMS fragments), validates the Niri config
+and tells you to restart the shell with `dms restart`. The recommended preset is
+**all-in-one**, which also installs the full gaming stack.
+
+Dux Shell provides the bar, launcher, lock screen, OSDs, notifications and
+wallpaper handling, replacing waybar/mako/swaylock/wofi-style components. Niri
+configs live in `~/.config/niri/config.kdl`.
 
 ---
 
@@ -498,6 +550,7 @@ launcher.sh
 ├─ lib/detect.sh   → distro, kernel, GPU, AUR helper, bootloader, display manager
 ├─ lib/dots.sh     → registry, manifests, presets, install/switch/uninstall
 ├─ lib/search.sh   → local search, GitHub search, search filter
+├─ lib/plugins.sh  → Hyprland plugins, Dux/Niri essentials, QoL packages
 ├─ lib/gpu.sh      → NVIDIA driver, RTD3, env layer, envycontrol
 ├─ lib/power.sh    → power-profiles-daemon
 ├─ lib/state.sh    → ownership and state
@@ -557,6 +610,8 @@ type=dots                       # dots | shell | meta
 difficulty=medium               # easy | medium | hard
 purpose=aesthetic,daily         # comma-separated
 readiness=ready                 # ready | partial | manual
+compositor=hyprland             # hyprland | niri
+recommended_preset=all-in-one   # optional hint
 includes=Hyprland, Waybar, Kitty, theming
 expect=What the installer does and what you should expect afterwards.
 notes=Short human-readable note
@@ -599,6 +654,8 @@ login_manager_cmd=Hyprland
 | `difficulty` | `easy`, `medium`, or `hard` |
 | `purpose` | Comma-separated: `daily`, `gaming`, `developer`, `minimal`, `aesthetic`, `performance`, `productivity`, `media`, `shell`, `accessibility`, `keyboard`, `laptop`, `theming`, `low-resource`, `quickshell`, `material-you`, `beginner`, `wayland` |
 | `readiness` | `ready`, `partial`, or `manual` |
+| `compositor` | `hyprland` (default) or `niri` |
+| `recommended_preset` | Optional preset hint for the UI |
 | `includes` | What the dots ships with (bar, launcher, terminal, themes, ...) |
 | `expect` | What the installer does and what to expect after the install |
 | `notes` | Short human-readable note |
@@ -610,7 +667,7 @@ login_manager_cmd=Hyprland
 | `backup_config` | `yes` to back up `~/.config` before an unknown installer/command |
 | `login_manager` | Login manager the dots needs (`greetd`); presets skip their own |
 | `login_manager_pkgs` | Packages for the login manager (default `greetd greetd-tuigreet`) |
-| `login_manager_cmd` | Session command for greetd (default `Hyprland`) |
+| `login_manager_cmd` | Session command for greetd (default `Hyprland`, or `niri-session` for Niri) |
 | `command` | Shell command to run (command mode) |
 
 `copy` destinations are relative to `$HOME`; a leading `/` means an absolute path.
@@ -690,8 +747,26 @@ game-run wine game.exe
   `__VK_LAYER_NV_optimus=NVIDIA_only`
 - Switches PPD to `performance` during the game and restores the previous profile on exit
 
-Optional (chosen by the Gaming preset): `gamemode`, `mangohud`, `gamescope`, and
-32-bit variants.
+The **Gaming** and **All-in-one** presets install the full gaming stack:
+
+- Steam, Lutris, Heroic, Faugus, UMU, Winetricks, Protontricks
+- Mangohud, Goverlay, Gamescope, Wine/Proton
+- Vulkan (64/32-bit), Mesa 32-bit, OpenAL, GStreamer, mpg123, ALSA/PipeWire
+  32-bit libs, GnuTLS, SQLite, OpenCL, libva, GTK3, Liberation fonts
+- AUR 32-bit helpers on Arch: `lib32-giflib`, `lib32-openal`,
+  `lib32-gst-plugins-base-libs`, `lib32-mpg123`, `lib32-v4l-utils`
+
+CachyOS-native packages are used when available; Arch gets tested fallbacks:
+
+| CachyOS | Arch fallback |
+|---------|---------------|
+| `heroic-games-launcher-bin` | AUR `heroic-games-launcher-bin` |
+| `faugus-launcher` | AUR `faugus-launcher-bin` |
+| `wine-cachyos` | `wine-staging` |
+| `proton-cachyos-slr` | AUR `proton-ge-custom-bin` |
+
+Multilib is required for Steam and the 32-bit libraries. Gaming packages are
+installed system-wide and are not removed when you switch dots.
 
 ---
 
@@ -734,7 +809,7 @@ DotsWithRice/
 ├── lib/{common,ui,detect,pkg,backup,dots,search,state,plugins,gpu,power}.sh
 ├── dots/{index.conf,manifests/*.manifest}
 ├── bin/{game-run,gpu-mode,gpu-doctor}
-├── assets/
+├── assets/{logo.png,social-preview.png,prismland/}
 └── tests/{smoke,ownership,search}.sh
 ```
 
@@ -748,6 +823,7 @@ DotsWithRice/
 | dGPU never sleeps | `gpu-doctor`; `lsof +c0 /dev/nvidia*`; ensure `nvidia-persistenced` is off |
 | Games run on the iGPU | Set the Steam launch option to `game-run %command%` |
 | Black screen in Hyprland | Check `AQ_DRM_DEVICES`; try `--gpu integrated` |
+| Niri session missing | Install `niri`/`dux-shell`; check `/usr/share/wayland-sessions/niri.desktop` |
 | AUR errors | `paru -Syu`; refresh keyring: `sudo pacman -Sy archlinux-keyring` |
 | Package conflicts | `./launcher.sh --rollback`; check `~/.local/state/dwr/logs/` |
 
