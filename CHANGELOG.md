@@ -1,5 +1,44 @@
 # Changelog
 
+## v0.3.2 — RC
+
+### Added
+- Dots search: `lib/search.sh` with `search_local`, `search_github`,
+  `search_menu` and `search_filter`.
+- Local search over id, name, description, includes, purpose and notes. Multiple
+  words are ANDed; id/name matches rank above description/purpose matches.
+  Text matching runs with `LC_ALL=C`.
+- Live GitHub search through `api.github.com/search/repositories`
+  (`<words> hyprland dotfiles`, top 15 by stars). Uses `jq` or `python3` for
+  JSON; without either, GitHub search stops with a clear error and local search
+  keeps working.
+- GitHub queries use `curl --get --data-urlencode`. `GITHUB_TOKEN` is used when
+  set (never written to disk); otherwise the anonymous rate limit applies.
+- GitHub results are cached for 10 minutes in `$DATA_DIR/search/` to reduce rate
+  limit use.
+- Install from a GitHub result: the contents API looks for
+  `install.sh` / `install` / `setup.sh` / `setup`. Found installers get a
+  temporary manifest (`type=dots`, `difficulty=hard`, `readiness=manual`,
+  `install_mode=installer`, `backup_config=yes`,
+  `notes=External GitHub result; unverified`). A clear warning and confirmation
+  come first, and `--dry-run` is suggested. No installer means no install.
+- **Search dots** entry in the main menu and `./launcher.sh --search <word>` on
+  the command line.
+- `/` opens a local filter in the dots selector; `Esc` clears it and `i` still
+  shows info.
+- Temporary manifests are written under `$DATA_DIR/tmp/`.
+
+### Changed
+- Table drawing moved out of `dots_choose` into shared helpers
+  (`dots_table_header`, `dots_table_row`, `dots_table_plain_row`). Search
+  results use the same layout, with NAME / TYPE / DIFF / READY / PURPOSE /
+  SOURCE columns.
+- GitHub results are labelled `external` and `unverified`.
+
+### Tests
+- `tests/search.sh`: local search, AND matching, filter, and GitHub JSON parsing
+  from a fixture (no live API call).
+
 ## v0.3.1 — RC
 
 ### Fixed

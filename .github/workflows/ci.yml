@@ -25,3 +25,4 @@ jobs:
         run: |
           bash tests/smoke.sh
           bash tests/ownership.sh
+          bash tests/search.sh

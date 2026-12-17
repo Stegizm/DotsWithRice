@@ -818,11 +818,82 @@ _dots_fit() {
   fi
 }
 
+# --- Aligned tables --------------------------------------------------------
+# Shared by dots_choose and the search results so both look the same.
+# dots_table_header [yes|no] - yes adds a SOURCE column.
+dots_table_header() {
+  if [[ ${1:-no} == yes ]]; then
+    printf '  %-4s  %-28s  %-5s  %-7s  %-7s  %-9s  %s\n' \
+      "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE" "SOURCE"
+  else
+    printf '  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' \
+      "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
+  fi
+}
+
+# dots_table_row <selected> <number> <name> <type> <diff> <ready> <purpose> [source]
+dots_table_row() {
+  local selected=$1 num=$2 name=$3 type=$4 diff=$5 ready=$6 purpose=$7 source=${8:-}
+  local name_str purpose_str
+  name_str=$(_dots_fit "$name" 28)
+  purpose_str=$(_dots_fit "$purpose" 24)
+  if [[ -n $source ]]; then
+    if (( selected )); then
+      printf '  %s▶ %s%2d%s  %s%-28s%s  %-5s  %-7s  %-7s  %-9s  %s\n' \
+        "$C_CYAN" "$C_CYAN" "$num" "$C_RESET" "$C_BOLD" "$name_str" "$C_RESET" \
+        "$type" "$diff" "$ready" "$purpose_str" "$source"
+    else
+      printf '    %s%2d%s  %-28s  %-5s  %-7s  %-7s  %-9s  %s\n' \
+        "$C_DIM" "$num" "$C_RESET" "$name_str" "$type" "$diff" "$ready" "$purpose_str" "$source"
+    fi
+    return 0
+  fi
+  if (( selected )); then
+    printf '  %s▶ %s%2d%s  %s%-28s%s  %-5s  %-7s  %-7s  %s\n' \
+      "$C_CYAN" "$C_CYAN" "$num" "$C_RESET" "$C_BOLD" "$name_str" "$C_RESET" \
+      "$type" "$diff" "$ready" "$purpose_str"
+  else
+    printf '    %s%2d%s  %-28s  %-5s  %-7s  %-7s  %s\n' \
+      "$C_DIM" "$num" "$C_RESET" "$name_str" "$type" "$diff" "$ready" "$purpose_str"
+  fi
+}
+
+# dots_table_plain_row <selected> <number> <text>
+dots_table_plain_row() {
+  if (( $1 )); then
+    printf '  %s▶ %s%2d%s  %s%s%s\n' \
+      "$C_CYAN" "$C_CYAN" "$2" "$C_RESET" "$C_BOLD" "$3" "$C_RESET"
+  else
+    printf '    %s%2d%s  %s\n' "$C_DIM" "$2" "$C_RESET" "$3"
+  fi
+}
+
+# Fill DOTSC_VIS with the row indexes that match a filter string.
+# Uses search_filter (lib/search.sh) so the local filter matches the search.
+_dots_choose_visible() {
+  local filter=$1 i id
+  local -A match=()
+  DOTSC_VIS=()
+  if [[ -z $filter ]]; then
+    for ((i=0; i<${#DOTSC_NAME[@]}; i++)); do DOTSC_VIS+=("$i"); done
+    return 0
+  fi
+  while IFS= read -r id; do
+    [[ -n $id ]] && match[$id]=1
+  done < <(search_filter "$filter")
+  for ((i=0; i<${#DOTSC_NAME[@]}; i++)); do
+    [[ ${DOTSC_KIND[i]} == dots ]] || continue
+    id=${REG_ID[${DOTSC_REG[i]}]}
+    [[ -n ${match[$id]:-} ]] && DOTSC_VIS+=("$i")
+  done
+}
+
 dots_choose() {
   dots_load_registry
-  local i mf name type diff ready purpose purp name_str purpose_str
-  local n sel key rest choice idx second num
-  local -a row_name=() row_type=() row_diff=() row_ready=() row_purpose=() row_reg=() row_kind=()
+  local i mf name type diff ready purpose purp
+  local sel key rest choice idx second num vi filter="" filter_mode=0
+  DOTSC_NAME=(); DOTSC_TYPE=(); DOTSC_DIFF=(); DOTSC_READY=()
+  DOTSC_PURPOSE=(); DOTSC_REG=(); DOTSC_KIND=(); DOTSC_VIS=()
 
   for ((i=0; i<${#REG_ID[@]}; i++)); do
     mf=${REG_MANIFEST[i]}
@@ -838,135 +909,187 @@ dots_choose() {
         purpose=${M[purpose]:-?}
       fi
     fi
-    row_name+=("$name"); row_type+=("$type"); row_diff+=("$diff")
-    row_ready+=("$ready"); row_purpose+=("$purpose")
-    row_reg+=("$i"); row_kind+=("dots")
+    DOTSC_NAME+=("$name"); DOTSC_TYPE+=("$type"); DOTSC_DIFF+=("$diff")
+    DOTSC_READY+=("$ready"); DOTSC_PURPOSE+=("$purpose")
+    DOTSC_REG+=("$i"); DOTSC_KIND+=("dots")
   done
 
-  row_name+=("Custom manifest / repo URL")
-  row_type+=(""); row_diff+=(""); row_ready+=(""); row_purpose+=("")
-  row_reg+=("-1"); row_kind+=("custom")
+  DOTSC_NAME+=("Custom manifest / repo URL")
+  DOTSC_TYPE+=(""); DOTSC_DIFF+=(""); DOTSC_READY+=(""); DOTSC_PURPOSE+=("")
+  DOTSC_REG+=("-1"); DOTSC_KIND+=("custom")
 
-  row_name+=("Back")
-  row_type+=(""); row_diff+=(""); row_ready+=(""); row_purpose+=("")
-  row_reg+=("-1"); row_kind+=("back")
+  DOTSC_NAME+=("Back")
+  DOTSC_TYPE+=(""); DOTSC_DIFF+=(""); DOTSC_READY+=(""); DOTSC_PURPOSE+=("")
+  DOTSC_REG+=("-1"); DOTSC_KIND+=("back")
 
-  n=${#row_name[@]}
   sel=0
 
   if [[ ! -t 0 || ! -t 1 ]]; then
     ui_title "Select a dots collection"
-    printf '  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
-    for ((i=0; i<n; i++)); do
-      if [[ ${row_kind[i]} == dots ]]; then
-        purp=$(_dots_purpose_short "${row_purpose[i]}")
+    dots_table_header
+    for ((i=0; i<${#DOTSC_NAME[@]}; i++)); do
+      if [[ ${DOTSC_KIND[i]} == dots ]]; then
+        purp=$(_dots_purpose_short "${DOTSC_PURPOSE[i]}")
         printf '  %2d)   %-28s  %-5s  %-7s  %-7s  %s\n' \
-          "$((i+1))" "${row_name[i]}" "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purp"
+          "$((i+1))" "${DOTSC_NAME[i]}" "${DOTSC_TYPE[i]}" "${DOTSC_DIFF[i]}" "${DOTSC_READY[i]}" "$purp"
       else
-        printf '  %2d)   %s\n' "$((i+1))" "${row_name[i]}"
+        printf '  %2d)   %s\n' "$((i+1))" "${DOTSC_NAME[i]}"
       fi
     done
     while true; do
-      printf 'Select [1-%d]: ' "$n" >&2
+      printf 'Select [1-%d]: ' "${#DOTSC_NAME[@]}" >&2
       read -r choice || return 1
-      if [[ $choice =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= n )); then
+      if [[ $choice =~ ^[0-9]+$ ]] && (( choice >= 1 && choice <= ${#DOTSC_NAME[@]} )); then
         sel=$((choice-1)); break
       fi
       warn "Invalid selection."
     done
   else
+    _dots_choose_visible "$filter"
     printf '\033[?25l'
     while true; do
       ui_clear
       ui_title "Select a dots collection"
       ui_hr
-      printf '\n  %-4s  %-28s  %-5s  %-7s  %-7s  %s\n' \
-        "#" "NAME" "TYPE" "DIFF" "READY" "PURPOSE"
-      for ((i=0; i<n; i++)); do
-        if [[ ${row_kind[i]} == dots ]]; then
-          purp=$(_dots_purpose_short "${row_purpose[i]}")
-          name_str=$(_dots_fit "${row_name[i]}" 28)
-          purpose_str=$(_dots_fit "$purp" 24)
-          if (( i == sel )); then
-            printf '  %s▶ %s%2d%s  %s%-28s%s  %-5s  %-7s  %-7s  %s\n' \
-              "$C_CYAN" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "$name_str" "$C_RESET" \
-              "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purpose_str"
+      printf '\n'
+      if ((${#DOTSC_VIS[@]})); then
+        dots_table_header
+      fi
+      for vi in "${!DOTSC_VIS[@]}"; do
+        i=${DOTSC_VIS[vi]}
+        if [[ ${DOTSC_KIND[i]} == dots ]]; then
+          purp=$(_dots_purpose_short "${DOTSC_PURPOSE[i]}")
+          if (( vi == sel )); then
+            dots_table_row 1 "$((vi+1))" "${DOTSC_NAME[i]}" "${DOTSC_TYPE[i]}" \
+              "${DOTSC_DIFF[i]}" "${DOTSC_READY[i]}" "$purp"
           else
-            printf '    %s%2d%s  %-28s  %-5s  %-7s  %-7s  %s\n' \
-              "$C_DIM" "$((i+1))" "$C_RESET" "$name_str" \
-              "${row_type[i]}" "${row_diff[i]}" "${row_ready[i]}" "$purpose_str"
+            dots_table_row 0 "$((vi+1))" "${DOTSC_NAME[i]}" "${DOTSC_TYPE[i]}" \
+              "${DOTSC_DIFF[i]}" "${DOTSC_READY[i]}" "$purp"
           fi
+        elif (( vi == sel )); then
+          dots_table_plain_row 1 "$((vi+1))" "${DOTSC_NAME[i]}"
         else
-          if (( i == sel )); then
-            printf '  %s▶ %s%2d%s  %s%s%s\n' \
-              "$C_CYAN" "$C_CYAN" "$((i+1))" "$C_RESET" "$C_BOLD" "${row_name[i]}" "$C_RESET"
-          else
-            printf '    %s%2d%s  %s\n' "$C_DIM" "$((i+1))" "$C_RESET" "${row_name[i]}"
-          fi
+          dots_table_plain_row 0 "$((vi+1))" "${DOTSC_NAME[i]}"
         fi
       done
-      printf '\n%s  ↑/↓ or j/k • Enter: select • i: info • 1-99: quick select • q: cancel%s\n' "$C_DIM" "$C_RESET"
+      if ((${#DOTSC_VIS[@]} == 0)); then
+        printf '  %sNo local dots match "%s".%s\n' "$C_DIM" "$filter" "$C_RESET"
+      fi
+      if (( filter_mode )); then
+        printf '\n%s  Filter: %s%s  (Enter: apply • Esc: clear • type to filter)%s\n' \
+          "$C_DIM" "$C_BOLD" "$filter" "$C_RESET"
+      elif [[ -n $filter ]]; then
+        printf '\n%s  Filter: "%s" • /: edit • Esc: clear • ↑/↓ or j/k • Enter: select • i: info • q: cancel%s\n' \
+          "$C_DIM" "$filter" "$C_RESET"
+      else
+        printf '\n%s  ↑/↓ or j/k • Enter: select • i: info • /: filter • 1-99: quick select • q: cancel%s\n' \
+          "$C_DIM" "$C_RESET"
+      fi
       IFS= read -rsn1 key || { printf '\033[?25h'; return 1; }
-      case $key in
-        $'\e')
-          IFS= read -rsn2 -t 0.05 rest || rest=""
-          case $rest in
-            '[A') sel=$((sel-1)) ;;
-            '[B') sel=$((sel+1)) ;;
-          esac
-          ;;
-        k|K) sel=$((sel-1)) ;;
-        j|J) sel=$((sel+1)) ;;
-        i|I)
-          idx=${row_reg[sel]:--1}
-          if (( idx >= 0 )); then
-            dots_show_info "${REG_ID[idx]}" "${REG_MANIFEST[idx]}"
-            ui_pause
-          else
-            ui_clear
-            ui_header
-            ui_title "Information"
-            if [[ ${row_kind[sel]} == custom ]]; then
-              printf '  Provide a raw manifest URL or a dots git repository URL.\n'
-              printf '  The launcher fetches the manifest or runs the repo installer.\n'
+      local redraw=0
+      if (( filter_mode )); then
+        case $key in
+          $'\e')
+            filter=""; filter_mode=0; sel=0; redraw=1
+            ;;
+          $'\x7f'|$'\b')
+            filter=${filter%?}; redraw=1
+            ;;
+          ''|$'\n')
+            filter_mode=0
+            ;;
+          *)
+            filter+=$key; redraw=1
+            ;;
+        esac
+      else
+        case $key in
+          $'\e')
+            IFS= read -rsn2 -t 0.05 rest || rest=""
+            case $rest in
+              '[A') sel=$((sel-1)) ;;
+              '[B') sel=$((sel+1)) ;;
+              *)    filter=""; redraw=1 ;;
+            esac
+            ;;
+          k|K) sel=$((sel-1)) ;;
+          j|J) sel=$((sel+1)) ;;
+          /) filter_mode=1 ;;
+          i|I)
+            idx=${DOTSC_REG[${DOTSC_VIS[sel]-0}]:--1}
+            if (( idx >= 0 )); then
+              dots_show_info "${REG_ID[idx]}" "${REG_MANIFEST[idx]}"
+              ui_pause
             else
-              printf '  No additional information.\n'
+              ui_clear
+              ui_header
+              ui_title "Information"
+              if [[ ${DOTSC_KIND[${DOTSC_VIS[sel]-0}]:-} == custom ]]; then
+                printf '  Provide a raw manifest URL or a dots git repository URL.\n'
+                printf '  The launcher fetches the manifest or runs the repo installer.\n'
+              else
+                printf '  No additional information.\n'
+              fi
+              ui_hr
+              ui_pause
             fi
-            ui_hr
-            ui_pause
-          fi
-          continue
-          ;;
-        q|Q) printf '\033[?25h'; return 1 ;;
-        ''|$'\n') break ;;
-        *)
-          if [[ $key =~ ^[0-9]$ ]]; then
-            second=""
-            IFS= read -rsn1 -t 0.3 second || second=""
-            if [[ $second =~ ^[0-9]$ ]]; then
-              num=$((10#$key * 10 + 10#$second))
-            else
-              num=$((10#$key))
+            continue
+            ;;
+          q|Q) printf '\033[?25h'; return 1 ;;
+          ''|$'\n') break ;;
+          *)
+            if [[ $key =~ ^[0-9]$ && -z $filter ]]; then
+              second=""
+              IFS= read -rsn1 -t 0.3 second || second=""
+              if [[ $second =~ ^[0-9]$ ]]; then
+                num=$((10#$key * 10 + 10#$second))
+              else
+                num=$((10#$key))
+              fi
+              if (( num >= 1 && num <= ${#DOTSC_VIS[@]} )); then sel=$((num-1)); break; fi
             fi
-            if (( num >= 1 && num <= n )); then sel=$((num-1)); break; fi
-          fi
-          ;;
-      esac
-      (( sel < 0 )) && sel=$((n-1))
-      (( sel >= n )) && sel=0
+            ;;
+        esac
+      fi
+      if (( redraw )); then
+        _dots_choose_visible "$filter"
+        sel=0
+      fi
+      if ((${#DOTSC_VIS[@]})); then
+        (( sel < 0 )) && sel=$((${#DOTSC_VIS[@]}-1))
+        (( sel >= ${#DOTSC_VIS[@]} )) && sel=0
+      else
+        sel=0
+      fi
     done
     printf '\033[?25h'
+    i=${DOTSC_VIS[sel]-}
+    [[ -n $i ]] || return 1
+    choice=${DOTSC_KIND[i]}
+    if [[ $choice == custom ]]; then
+      DOTS_SELECTED_ID="custom"
+      DOTS_SELECTED_NAME="Custom"
+      DOTS_SELECTED_MANIFEST=$(dots_prompt_custom) || return 1
+      return 0
+    elif [[ $choice == back ]]; then
+      return 1
+    fi
+    i=${DOTSC_REG[i]}
+    DOTS_SELECTED_ID=${REG_ID[i]}
+    DOTS_SELECTED_NAME=${REG_NAME[i]}
+    DOTS_SELECTED_MANIFEST=${REG_MANIFEST[i]}
+    return 0
   fi
 
-  if [[ ${row_kind[sel]} == custom ]]; then
+  if [[ ${DOTSC_KIND[sel]} == custom ]]; then
     DOTS_SELECTED_ID="custom"
     DOTS_SELECTED_NAME="Custom"
     DOTS_SELECTED_MANIFEST=$(dots_prompt_custom) || return 1
     return 0
-  elif [[ ${row_kind[sel]} == back ]]; then
+  elif [[ ${DOTSC_KIND[sel]} == back ]]; then
     return 1
   fi
-  i=${row_reg[sel]}
+  i=${DOTSC_REG[sel]}
   DOTS_SELECTED_ID=${REG_ID[i]}
   DOTS_SELECTED_NAME=${REG_NAME[i]}
   DOTS_SELECTED_MANIFEST=${REG_MANIFEST[i]}

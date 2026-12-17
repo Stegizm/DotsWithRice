@@ -8,7 +8,7 @@ set -o pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export ROOT_DIR
 
-for _f in common ui detect state backup pkg dots plugins gpu power; do
+for _f in common ui detect state backup pkg dots search plugins gpu power; do
   # shellcheck source=/dev/null
   source "$ROOT_DIR/lib/$_f.sh" || { printf 'Could not load lib: %s\n' "$_f" >&2; exit 1; }
 done
@@ -36,6 +36,7 @@ Interactive:
 
 Actions:
   --list                  List known dots collections with evaluation
+  --search <word>         Search local dots and GitHub (install from the menu)
   --info <id|ref>         Show details and evaluation for one entry
   --install <id|ref>      Install dots (id, manifest path or URL)
   --uninstall             Remove installed dots (asks about packages)
@@ -60,6 +61,7 @@ Examples:
   ./launcher.sh
   ./launcher.sh --install end4 --preset gaming
   ./launcher.sh --install end4 --preset minimal --dry-run
+  ./launcher.sh --search quickshell
   ./launcher.sh --gpu offload
   ./launcher.sh --rollback
 EOF
@@ -139,6 +141,12 @@ do_switch() {
 
   dots_choose || { warn "No new dots selected; the previous dots were removed."; return 0; }
   dots_install_selected "$DOTS_SELECTED_ID" "$DOTS_SELECTED_MANIFEST"
+}
+
+do_search() {
+  search_menu || return 0
+  [[ -n $SEARCH_SELECTED_ID ]] || return 0
+  dots_install_selected "$SEARCH_SELECTED_ID" "$SEARCH_SELECTED_MANIFEST"
 }
 
 do_uninstall() {
@@ -282,6 +290,7 @@ do_status() {
   local active; active=$(state_active)
   printf '  Distro       : %s\n' "$DISTRO_NAME"
   printf '  Kernel       : %s (%s)\n' "$(uname -r)" "${ARCH:-?}"
+  printf '  Version      : %s\n' "$APP_VERSION"
   printf '  Active dots  : %s\n' "${active:-none}"
   [[ -n $active ]] && printf '  Dots name    : %s\n' "$(state_active_name)"
   printf '  AUR helper   : %s\n' "${AUR_HELPER:-none}"
@@ -299,7 +308,7 @@ do_status() {
 self_test() {
   local rc=0 f id
   printf '%s\n' "== DWR Launcher self-test =="
-  for f in common ui detect state backup pkg dots plugins gpu power; do
+  for f in common ui detect state backup pkg dots search plugins gpu power; do
     if [[ -r "$ROOT_DIR/lib/$f.sh" ]]; then
       printf 'ok   lib/%s.sh\n' "$f"
     else
@@ -364,6 +373,7 @@ main_menu() {
     printf '   %s•%s GPU      : %s\n' "$C_GREEN" "$C_RESET" "$gpu_line"
     printf '   %s•%s GPU mode : %s\n' "$C_GREEN" "$C_RESET" "$mode_line"
     printf '   %s•%s Distro   : %s\n' "$C_GREEN" "$C_RESET" "$DISTRO_NAME"
+    printf '   %s•%s Version  : %s\n' "$C_GREEN" "$C_RESET" "$APP_VERSION"
     printf '   %s•%s PPD      : %s\n' "$C_GREEN" "$C_RESET" "$ppd_txt"
     printf '\n'
     printf '  %sWHAT IT DOES%s\n' "$C_CYAN$C_BOLD" "$C_RESET"
@@ -380,6 +390,7 @@ main_menu() {
       "$install_label" \
       "Switch dots - remove current, install new" \
       "Uninstall dots - clean the current setup" \
+      "Search dots - local registry and GitHub" \
       "GPU / power settings - offload, full mode, diagnostics" \
       "Plugins & QoL - hyprpm plugins and quality-of-life packages" \
       "Status and diagnostics - system summary" \
@@ -389,11 +400,12 @@ main_menu() {
       0) do_install_fresh ;;
       1) do_switch ;;
       2) do_uninstall ;;
-      3) do_gpu_menu ;;
-      4) plugins_menu ;;
-      5) do_status ;;
-      6) do_settings_menu ;;
-      7) return 0 ;;
+      3) do_search ;;
+      4) do_gpu_menu ;;
+      5) plugins_menu ;;
+      6) do_status ;;
+      7) do_settings_menu ;;
+      8) return 0 ;;
     esac
     ui_pause
   done
@@ -403,6 +415,7 @@ main_menu() {
 ACTION=""
 OPT_INSTALL=""
 OPT_INFO=""
+OPT_SEARCH=""
 ROLLBACK_DIR=""
 GPU_ARG=""
 PRESET_ARG=""
@@ -434,6 +447,9 @@ while (($#)); do
     --install)
       ACTION=install; OPT_INSTALL=${2:-}; shift ;;
     --install=*) ACTION=install; OPT_INSTALL=${1#*=} ;;
+    --search)
+      ACTION=search; OPT_SEARCH=${2:-}; shift ;;
+    --search=*) ACTION=search; OPT_SEARCH=${1#*=} ;;
     --preset)
       PRESET_ARG=${2:-}; shift ;;
     --preset=*) PRESET_ARG=${1#*=} ;;
@@ -476,6 +492,13 @@ case $ACTION in
     preflight
     ref=$(resolve_ref "$OPT_INSTALL")
     dots_install_selected "$OPT_INSTALL" "$ref"
+    ;;
+  search)
+    [[ -n $OPT_SEARCH ]] || die "--search requires a word."
+    preflight
+    search_cli "$OPT_SEARCH" || exit 0
+    [[ -n $SEARCH_SELECTED_ID ]] || exit 0
+    dots_install_selected "$SEARCH_SELECTED_ID" "$SEARCH_SELECTED_MANIFEST"
     ;;
   uninstall)
     preflight

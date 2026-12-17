@@ -9,7 +9,7 @@
 Built for **Arch Linux and Arch-based** systems that start without a desktop environment.
 
 ![status](https://img.shields.io/badge/status-RC-yellow)
-![version](https://img.shields.io/badge/version-0.3.1-blue)
+![version](https://img.shields.io/badge/version-0.3.2-blue)
 ![platform](https://img.shields.io/badge/platform-Arch%20%7C%20Arch--based%20distros-blue)
 ![shell](https://img.shields.io/badge/bash-5.x-4EAA25)
 ![license](https://img.shields.io/badge/license-GPLv3-blue)
@@ -29,6 +29,7 @@ Built for **Arch Linux and Arch-based** systems that start without a desktop env
 - [Login manager](#login-manager)
 - [Bundled dots collections](#bundled-dots-collections)
 - [Collection details](#collection-details)
+- [Search](#search)
 - [Plugins & QoL](#plugins--qol)
 - [How it works](#how-it-works)
 - [Switching dots and ownership](#switching-dots-and-ownership)
@@ -55,7 +56,7 @@ another without losing your own files, and every destructive step is backed up.
 
 > Release candidate (RC). Curated dots currently use their upstream installers;
 > the manifest-based installer is the extensible path for verified collections.
-> See [CHANGELOG.md](CHANGELOG.md) for the v0.3.0 changes.
+> See [CHANGELOG.md](CHANGELOG.md) for the v0.3.2 changes.
 
 ---
 
@@ -146,6 +147,7 @@ installs, and `q` cancels.
 |---------|-------------|
 | `./launcher.sh --list` | List dots collections with evaluation |
 | `./launcher.sh --info <id\|ref>` | Show details and evaluation for one entry |
+| `./launcher.sh --search <word>` | Search local dots and GitHub |
 | `./launcher.sh --install <id\|ref>` | Install dots (id, manifest path, or URL) |
 | `./launcher.sh --install end4 --preset gaming` | Install with a preset, non-interactively |
 | `./launcher.sh --install end4 --preset daily --login-manager greetd` | Pick the login manager non-interactively |
@@ -398,6 +400,58 @@ A harmless demo entry used to test the launcher without touching your real deskt
 
 ---
 
+## Search
+
+Choose **Search dots** in the main menu, or type a word on the command line:
+
+```bash
+./launcher.sh --search quickshell
+```
+
+Search works in two layers.
+
+### Local search
+
+Local search always works and needs no network. It looks in `id`, `name`,
+`description`, `includes`, `purpose` and `notes`. Several words must all match
+(AND). An id or name match ranks above a description or purpose match. Results
+use the same aligned table as the dots list:
+
+```
+NAME / TYPE / DIFF / READY / PURPOSE / SOURCE
+```
+
+Choose a row to continue with the normal, safe install flow. In the dots
+selector, press `/` to filter the local list while you type. `Esc` clears the
+filter, and `i` still shows the info screen.
+
+### GitHub search
+
+When a word is given, the launcher also asks GitHub for repositories:
+
+- `api.github.com/search/repositories` with `<word> hyprland dotfiles`,
+  sorted by stars, first 15 results.
+- JSON is read with `jq`, else `python3`. If neither exists, GitHub search
+  stops with a clear message and local search still works.
+- `curl --get --data-urlencode` builds the query safely.
+- If `GITHUB_TOKEN` is set it is used (never written to disk). Without it the
+  anonymous rate limit applies.
+- Results are cached for 10 minutes in `~/.local/share/dwr/search/`, so the
+  rate limit is used less.
+- GitHub rows are labelled `external` and `unverified`.
+
+### Installing a GitHub result
+
+The launcher checks the repository with the GitHub contents API for
+`install.sh`, `install`, `setup.sh` or `setup`. If it finds one, it writes a
+temporary manifest (`type=dots`, `difficulty=hard`, `readiness=manual`,
+`install_mode=installer`, `backup_config=yes`) and asks for confirmation before
+it runs the installer. `--dry-run` lets you inspect the plan first. If the repo
+has no supported installer, nothing is installed and only the repo link is
+shown.
+
+---
+
 ## Plugins & QoL
 
 Open **Plugins & QoL** from the main menu.
@@ -443,6 +497,7 @@ launcher.sh
 │
 ├─ lib/detect.sh   → distro, kernel, GPU, AUR helper, bootloader, display manager
 ├─ lib/dots.sh     → registry, manifests, presets, install/switch/uninstall
+├─ lib/search.sh   → local search, GitHub search, search filter
 ├─ lib/gpu.sh      → NVIDIA driver, RTD3, env layer, envycontrol
 ├─ lib/power.sh    → power-profiles-daemon
 ├─ lib/state.sh    → ownership and state
@@ -676,11 +731,11 @@ Project tree:
 ```
 DotsWithRice/
 ├── launcher.sh
-├── lib/{common,ui,detect,pkg,backup,dots,state,plugins,gpu,power}.sh
+├── lib/{common,ui,detect,pkg,backup,dots,search,state,plugins,gpu,power}.sh
 ├── dots/{index.conf,manifests/*.manifest}
 ├── bin/{game-run,gpu-mode,gpu-doctor}
 ├── assets/
-└── tests/smoke.sh
+└── tests/{smoke,ownership,search}.sh
 ```
 
 ---
